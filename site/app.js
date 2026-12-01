@@ -18,10 +18,9 @@
     fondSecours: charte("carte-fond-secours"), contourPublic: charte("carte-contour-public"),
     zoneCommune: charte("carte-zone-commune"), ter: charte("carte-ter"), ligneDefaut: charte("carte-ligne-defaut"),
   };
-  // Plasma, du plus bas (jaune) au plus haut (bleu nuit). Lisible pour les daltoniens.
+  // Cividis, du plus bas (bleu nuit) au plus haut (jaune). Lisible pour les daltoniens.
   const ECHELLE = [1, 2, 3, 4, 5].map((i) => charte("donnees-" + i));
-  // Valeur ajoutée, dans la logique de Plasma : valeurs basses côté orange, valeurs hautes côté violet,
-  // zéro en gris très clair. Les extrêmes ont une clarté proche pour ne favoriser aucun côté.
+  // Valeur ajoutée : même palette cividis, valeurs basses côté bleu, valeurs hautes côté jaune, zéro en gris.
   const DIVERGENTE = [1, 2, 3, 4, 5].map((i) => charte("divergente-" + i));
   const ABSENT = charte("absent");
 
@@ -748,7 +747,7 @@
     return res;
   }
 
-  // Onglets de la fiche lycée. Voie générale et technologique en bleu foncé, voie pro en magenta,
+  // Onglets de la fiche lycée. Voie générale et technologique en bleu foncé, voie pro en orange,
   // chaque courbe avec sa médiane (lycées des deux académies, même voie, même année).
   function tableauDetail(titre, colonnes, lignes) {
     if (!lignes || !lignes.length) return "";

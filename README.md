@@ -21,7 +21,7 @@ pipeline/requirements.txt dépendances Python
 site/                     site statique publié sur GitHub Pages
   index.html, app.js      carte (MapLibre GL)
   style.css               styles ; bloc :root en tête = charte graphique (toutes les couleurs et polices, lues aussi par la carte)
-  polices/                Literata et Atkinson Hyperlegible (woff2 des paquets @fontsource, licence SIL OFL), servies par le site
+  polices/                Roboto variable (woff2 du paquet @fontsource-variable/roboto, licence SIL OFL), servie par le site
   parametres.js           réglages modifiables sans toucher au code (zone neutre de la valeur ajoutée, textes, clé Web3Forms du formulaire de contact)
   documentation.html      sommaire de la documentation
   documentation-*.html    pages : carte, collèges, lycées, écoles, secteurs, sources
