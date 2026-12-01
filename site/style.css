@@ -6,9 +6,9 @@
    couleur = --encre), favicon.svg, apple-touch-icon.png et outils/partage.svg.
    ========================================================================== */
 :root {
-  /* Polices (fichiers dans polices/, déclarés juste après ce bloc) */
-  --ui: "Atkinson Hyperlegible", system-ui, sans-serif;
-  --titre: "Literata", Georgia, serif;
+  /* Polices (fichier dans polices/, déclaré juste après ce bloc) */
+  --ui: "Roboto", system-ui, sans-serif;
+  --titre: "Roboto", system-ui, sans-serif;
 
   /* Couleurs de la marque */
   --papier: #fbfcfe;          /* fond des pages, du panneau et des fiches */
@@ -19,7 +19,8 @@
   --texte-inactif: #8a93ad;   /* calque éteint, médiane des graphiques */
   --sur-encre: #fff;          /* texte posé sur l'encre */
   --ocre: #b7791f;            /* accent (icône, image de partage) */
-  --marge: #d2453a;           /* marge rouge des fiches, repère d'adresse, erreurs */
+  --marge: #29292878;        /* marge des fiches et filet des intertitres (gris foncé translucide) */
+  --erreur: #d2453a;         /* messages d'erreur, repère d'adresse, seuil des jauges du suivi */
 
   /* Gris et fonds d'accompagnement */
   --trait: #d9deea;           /* filets et bordures */
@@ -45,8 +46,8 @@
   --succes: #1f7a4d;
 
   /* Graphiques des fiches */
-  --graphe-serie-2: #cc4778;       /* deuxième courbe (mentions, maths, voie pro) */
-  --graphe-serie-2-texte: #a8335f; /* son étiquette, plus foncée pour la lisibilité */
+  --graphe-serie-2: #e8590c;       /* deuxième courbe (mentions, maths, voie pro) : orange vif */
+  --graphe-serie-2-texte: #b84505; /* son étiquette, plus foncée pour la lisibilité */
   --graphe-bande: #ece9f2;         /* bande « proche de l'attendu » */
   --graphe-grille: #e3e7f0;
 
@@ -57,21 +58,18 @@
   --carte-ter: #9aa3b5;
   --carte-ligne-defaut: #8a93ad;    /* ligne de transport sans couleur dans OSM */
 
-  /* Échelles de données (calques et légendes). Choisies pour rester lisibles
-     par les daltoniens : à changer avec précaution. */
-  --donnees-1: #f0f921; --donnees-2: #f89540; --donnees-3: #cc4778; --donnees-4: #7e03a8; --donnees-5: #0d0887;  /* séquentielle (Plasma), du plus bas au plus haut */
-  --divergente-1: #c4500f; --divergente-2: #f4ad73; --divergente-3: #f3f1f6; --divergente-4: #b48ad9; --divergente-5: #6a0d9e;  /* valeur ajoutée, zéro au milieu */
+  /* Échelles de données (calques et légendes) : une seule palette, cividis, du plus bas au plus haut.
+     Conçue pour être lue de la même façon par les daltoniens, avec une clarté qui monte régulièrement.
+     Valeur ajoutée : même palette, zéro au milieu (gris). */
+  --donnees-1: #00224e; --donnees-2: #434e6c; --donnees-3: #7d7c78; --donnees-4: #bcae6c; --donnees-5: #fee838;
+  --divergente-1: #00224e; --divergente-2: #434e6c; --divergente-3: #7d7c78; --divergente-4: #bcae6c; --divergente-5: #fee838;
 
   --barre-h: 52px;
 }
 
-/* Polices hébergées sur le site (paquets @fontsource, sous-ensembles latin et latin étendu). */
-@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url("polices/atkinson-hyperlegible-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 700; font-display: swap; src: url("polices/atkinson-hyperlegible-latin-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url("polices/atkinson-hyperlegible-latin-ext-400.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 700; font-display: swap; src: url("polices/atkinson-hyperlegible-latin-ext-700.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Literata"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("polices/literata-latin-opsz-normal.woff2") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Literata"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("polices/literata-latin-ext-opsz-normal.woff2") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Police hébergée sur le site : Roboto variable (graisses 100 à 900, paquet @fontsource-variable/roboto 5.3.0, licence SIL OFL). */
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("polices/roboto-latin-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("polices/roboto-latin-ext-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -360,7 +358,7 @@ details.valeurs .historique { margin-top: 4px; }
 #suggestions [role="option"] small { display: block; font-size: 0.82rem; color: var(--encre-douce); }
 #suggestions [role="option"][aria-selected="true"], #suggestions [role="option"]:hover { background: var(--fond-accent); }
 #suggestions .info { padding: 9px 14px; font-size: 0.85rem; color: var(--encre-douce); }
-.repere-adresse { width: 18px; height: 18px; border-radius: 50%; background: var(--marge); border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--encre); }
+.repere-adresse { width: 18px; height: 18px; border-radius: 50%; background: var(--erreur); border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--encre); }
 .proches { list-style: none; margin: 8px 0 0; padding: 0; }
 .proches li { border-bottom: 1px solid var(--trait); }
 .proches button {
@@ -468,7 +466,7 @@ details.valeurs .historique { margin-top: 4px; }
 .suivi-controle small { display: block; font-size: 0.75rem; color: var(--encre-douce); }
 .suivi-controle .jauge { position: relative; height: 10px; border-radius: 5px; background: var(--fond-piste); }
 .suivi-controle .jauge span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--encre); }
-.suivi-controle .jauge i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--marge); }
+.suivi-controle .jauge i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--erreur); }
 .suivi-controle.rate b { color: var(--etat-ko); }
 .suivi-controle.rate .jauge span { background: var(--etat-ko); }
 .suivi-note { font-size: 0.82rem; color: var(--encre-douce); }
@@ -521,7 +519,7 @@ details.valeurs .historique { margin-top: 4px; }
 .contact-envoyer:disabled { opacity: 0.6; cursor: wait; }
 .contact-etat { margin: 10px 0 0; font-size: 0.92rem; min-height: 1.3em; }
 .contact-etat.ok { color: var(--succes); font-weight: 700; }
-.contact-etat.erreur { color: var(--marge); }
+.contact-etat.erreur { color: var(--erreur); }
 .contact-repli { margin: 10px 0 0; }
 
 /* Calque Transports (lignes et gares d'OpenStreetMap) et fenêtre d'une gare. */

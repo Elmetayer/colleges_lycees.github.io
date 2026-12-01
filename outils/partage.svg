@@ -16,11 +16,11 @@
     <rect x="25" y="26.5" width="14" height="9" fill="#1e2f6b"/>
     <rect x="30" y="30" width="4" height="5.5" fill="#ffffff"/>
   </g>
-  <text x="470" y="250" font-family="Literata" font-weight="600" font-size="86" fill="#1e2f6b">Carte scolaire</text>
-  <text font-family="Atkinson Hyperlegible" font-size="38" fill="#2b3550">
+  <text x="470" y="250" font-family="Roboto" font-weight="600" font-size="86" fill="#1e2f6b">Carte scolaire</text>
+  <text font-family="Roboto" font-size="38" fill="#2b3550">
     <tspan x="472" y="330">École et collège de secteur</tspan>
     <tspan x="472" y="380">d'une adresse, IPS et résultats</tspan>
     <tspan x="472" y="430">des écoles, collèges et lycées</tspan>
   </text>
-  <text x="472" y="530" font-family="Atkinson Hyperlegible" font-weight="700" font-size="34" fill="#b7791f">www.macartescolaire.fr</text>
+  <text x="472" y="530" font-family="Roboto" font-weight="700" font-size="34" fill="#b7791f">www.macartescolaire.fr</text>
 </svg>
