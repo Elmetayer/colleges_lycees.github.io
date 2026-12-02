@@ -1,22 +1,22 @@
 {
  "version": 1,
- "genere_le": "2026-12-01T23:59:22+00:00",
+ "genere_le": "2026-12-02T12:06:20+00:00",
  "statut": "publie",
  "etat": "ko",
  "build": {
-  "passage": "46759790570",
-  "lien": "https://github.com/Elmetayer/colleges_lycees.github.io/actions/runs/46759790570",
-  "commit": "ca3a93e",
+  "passage": "46866585281",
+  "lien": "https://github.com/Elmetayer/colleges_lycees.github.io/actions/runs/46866585281",
+  "commit": "bd60943",
   "evenement": "push",
   "branche": "main"
  },
  "compte": {
-  "ok": 27,
+  "ok": 28,
   "partiel": 0,
-  "ko": 2
+  "ko": 1
  },
  "chiffres": {
-  "colleges": 7267,
+  "colleges": 7268,
   "lycees": 4466,
   "ecoles": 46295,
   "secteurs_departements": 84,
@@ -25,6 +25,7 @@
    "Paris",
    "Strasbourg",
    "Orléans",
+   "Clermont-Ferrand",
    "Tours",
    "Saint-Nazaire",
    "Bordeaux",
@@ -42,16 +43,20 @@
      "titre": "Adresse et géolocalisation des établissements d'enseignement du premier et second degrés",
      "producteur": "data.education.gouv.fr",
      "page": "https://data.education.gouv.fr/explore/dataset/fr-en-adresse-et-geolocalisation-etablissements-premier-et-second-degre/",
-     "lignes": 63549,
-     "lignes_precedentes": null,
-     "carte": "7 267 collèges, 4 466 lycées, 46 295 écoles",
-     "mise_a_jour": "2026-12-01T06:01:06.378000+00:00",
-     "telecharge_le": "2026-12-01T23:47:36+00:00",
+     "lignes": 63550,
+     "lignes_precedentes": 63549,
+     "carte": "7 268 collèges, 4 466 lycées, 46 295 écoles",
+     "mise_a_jour": "2026-12-02T06:00:56.096000+00:00",
+     "telecharge_le": "2026-12-02T11:54:42+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-adresse-et-geolocalisation-etablissements-premier-et-second-degre/exports/csv?delimiter=%3B"
+      ],
+      [
+       "Version précédente",
+       "63 549 lignes"
       ]
      ]
     },
@@ -60,16 +65,20 @@
      "titre": "Annuaire de l'éducation (type de contrat, date d'ouverture, niveaux des écoles, éducation prioritaire)",
      "producteur": "data.education.gouv.fr",
      "page": "https://data.education.gouv.fr/explore/dataset/fr-en-annuaire-education/",
-     "lignes": 68549,
-     "lignes_precedentes": null,
+     "lignes": 68552,
+     "lignes_precedentes": 68549,
      "carte": "type de contrat, date d'ouverture, niveaux des écoles",
-     "mise_a_jour": "2026-12-01T06:01:27.831000+00:00",
-     "telecharge_le": "2026-12-01T23:47:43+00:00",
+     "mise_a_jour": "2026-12-02T06:01:23.003000+00:00",
+     "telecharge_le": "2026-12-02T11:54:46+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/exports/csv?delimiter=%3B&select=identifiant_de_l_etablissement,type_contrat_prive,date_ouverture,ecole_maternelle,ecole_elementaire,appartenance_education_prioritaire,restauration,nom_circonscription,code_commune,rpi_concentre,rpi_disperse"
+      ],
+      [
+       "Version précédente",
+       "68 549 lignes"
       ]
      ]
     },
@@ -79,15 +88,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://www.data.gouv.fr/datasets/indicateurs-de-valeur-ajoutee-des-colleges",
      "lignes": 26869,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 26869,
      "carte": "6 613 collèges avec résultats au brevet",
      "mise_a_jour": "2026-08-03T09:55:18.316000+00:00",
-     "telecharge_le": "2026-12-01T23:47:44+00:00",
+     "telecharge_le": "2026-12-02T11:54:49+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-indicateurs-valeur-ajoutee-colleges/exports/csv?delimiter=%3B"
+      ],
+      [
+       "Version précédente",
+       "26 869 lignes"
       ]
      ]
     },
@@ -97,15 +110,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://www.data.gouv.fr/datasets/ips-colleges-a-partir-de-2023",
      "lignes": 21061,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 21061,
      "carte": "6 739 collèges avec IPS",
      "mise_a_jour": "2026-11-27T09:52:44.314000+00:00",
-     "telecharge_le": "2026-12-01T23:47:45+00:00",
+     "telecharge_le": "2026-12-02T11:54:49+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-ips-colleges-ap2023/exports/csv?delimiter=%3B"
+      ],
+      [
+       "Version précédente",
+       "21 061 lignes"
       ]
      ]
     },
@@ -115,15 +132,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://www.data.gouv.fr/datasets/resultats-consolides-aux-evaluations-nationales-de-debut-de-sixieme-par-etablissement",
      "lignes": 369797,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 369797,
      "carte": "6 728 collèges avec évaluations",
      "mise_a_jour": "2026-06-16T08:38:58.396000+00:00",
-     "telecharge_le": "2026-12-01T23:48:03+00:00",
+     "telecharge_le": "2026-12-02T11:54:51+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-evaluations_nationales_6eme_par_etablissement/exports/csv?delimiter=%3B"
+      ],
+      [
+       "Version précédente",
+       "369 797 lignes"
       ]
      ]
     },
@@ -133,15 +154,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://www.data.gouv.fr/datasets/indicateurs-de-valeur-ajoutee-des-lycees-denseignement-general-et-technologique-2",
      "lignes": 32485,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 32485,
      "carte": "2 359 lycées avec résultats",
      "mise_a_jour": "2026-06-10T10:17:27.564000+00:00",
-     "telecharge_le": "2026-12-01T23:48:06+00:00",
+     "telecharge_le": "2026-12-02T11:55:08+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-indicateurs-de-resultat-des-lycees-gt_v2/exports/csv?use_labels=true"
+      ],
+      [
+       "Version précédente",
+       "32 485 lignes"
       ]
      ]
     },
@@ -151,15 +176,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://www.data.gouv.fr/datasets/indicateurs-de-valeur-ajoutee-des-lycees-denseignement-professionnel",
      "lignes": 28258,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 28258,
      "carte": "1 951 lycées avec résultats",
      "mise_a_jour": "2026-06-10T10:16:56.029000+00:00",
-     "telecharge_le": "2026-12-01T23:48:12+00:00",
+     "telecharge_le": "2026-12-02T11:55:10+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-indicateurs-de-resultat-des-lycees-pro_v2/exports/csv?use_labels=true"
+      ],
+      [
+       "Version précédente",
+       "28 258 lignes"
       ]
      ]
     },
@@ -169,15 +198,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://www.data.gouv.fr/datasets/ips-lycees-a-partir-de-2023",
      "lignes": 10905,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 10905,
      "carte": "3 446 lycées avec IPS",
      "mise_a_jour": "2026-11-27T09:36:19.220000+00:00",
-     "telecharge_le": "2026-12-01T23:48:14+00:00",
+     "telecharge_le": "2026-12-02T11:55:12+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-ips-lycees-ap2023/exports/csv?use_labels=true"
+      ],
+      [
+       "Version précédente",
+       "10 905 lignes"
       ]
      ]
     },
@@ -187,15 +220,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://data.education.gouv.fr/explore/dataset/fr-en-ips-ecoles-ap2022/",
      "lignes": 97080,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 97080,
      "carte": "29 226 écoles avec IPS",
      "mise_a_jour": "2026-08-07T07:34:04.835000+00:00",
-     "telecharge_le": "2026-12-01T23:48:16+00:00",
+     "telecharge_le": "2026-12-02T11:55:13+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-ips-ecoles-ap2022/exports/csv?delimiter=%3B&select=rentree_scolaire,uai,ips"
+      ],
+      [
+       "Version précédente",
+       "97 080 lignes"
       ]
      ]
     },
@@ -205,15 +242,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://data.education.gouv.fr/explore/dataset/fr-en-ecoles-effectifs-nb_classes/",
      "lignes": 143509,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 143509,
      "carte": "45 194 écoles avec effectifs",
      "mise_a_jour": "2026-08-27T09:25:30.169000+00:00",
-     "telecharge_le": "2026-12-01T23:48:23+00:00",
+     "telecharge_le": "2026-12-02T11:55:16+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-ecoles-effectifs-nb_classes/exports/csv?delimiter=%3B&select=rentree_scolaire,numero_ecole,nombre_total_eleves,nombre_total_classes,nombre_eleves_preelementaire_hors_ulis,nombre_eleves_elementaire_hors_ulis,nombre_eleves_ulis,nombre_eleves_cp_hors_ulis,nombre_eleves_ce1_hors_ulis,nombre_eleves_ce2_hors_ulis,nombre_eleves_cm1_hors_ulis,nombre_eleves_cm2_hors_ulis&where=rentree_scolaire%20%3E%3D%20date%272023-01-01%27"
+      ],
+      [
+       "Version précédente",
+       "143 509 lignes"
       ]
      ]
     },
@@ -223,15 +264,19 @@
      "producteur": "data.education.gouv.fr",
      "page": "https://data.education.gouv.fr/explore/dataset/fr-en-taille-moyenne-classes-premier-degre/",
      "lignes": 47148,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 47148,
      "carte": "45 136 écoles avec taille des classes",
      "mise_a_jour": "2026-06-16T07:12:44+00:00",
-     "telecharge_le": "2026-12-01T23:48:26+00:00",
+     "telecharge_le": "2026-12-02T11:55:22+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-taille-moyenne-classes-premier-degre/exports/csv?delimiter=%3B&select=annee,uai,esurc_ecole_preel,esurc_ecole_elem,esurc_commune_preel,esurc_commune_elem,esurc_circo_preel,esurc_circo_elem,esurc_acad_preel,esurc_acad_elem,esurc_fr_preel,esurc_fr_elem"
+      ],
+      [
+       "Version précédente",
+       "47 148 lignes"
       ]
      ]
     }
@@ -254,11 +299,11 @@
      "details": [
       [
        "Recalculés",
-       "01, 02, 03, 04, 05, 06, 07, 08, 10, 11, 13, 14, 15, 16, 18, 19, 21, 23, 24, 25, 26, 27, 28, 29, 30, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95"
+       "11, 30, 44, 54, 76, 83"
       ],
       [
        "Inchangés",
-       "0 départements, secteurs repris du calcul précédent"
+       "78 départements, secteurs repris du calcul précédent"
       ],
       [
        "Adresses",
@@ -303,15 +348,19 @@
      "producteur": "opendata.bordeaux-metropole.fr · Bordeaux Métropole, Licence Ouverte",
      "page": "https://opendata.bordeaux-metropole.fr/explore/dataset/se_ecole_s/",
      "lignes": 53,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 53,
      "carte": "48 secteurs élémentaires, 50 secteurs maternelles ; zones du 03/07/2025",
-     "mise_a_jour": "2026-12-01T05:10:41+00:00",
-     "telecharge_le": "2026-12-01T23:50:04+00:00",
+     "mise_a_jour": "2026-12-02T05:14:01+00:00",
+     "telecharge_le": "2026-12-02T11:55:43+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/se_ecole_s/exports/csv?delimiter=%3B&select=nom,type,mdate,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "53 lignes"
       ],
       [
        "Rattachement (élémentaires)",
@@ -341,7 +390,7 @@
       ],
       [
        "Date des zones",
-       "03/07/2025 (date indiquée pour le fichier : 01/12/2026)"
+       "03/07/2025 (date indiquée pour le fichier : 02/12/2026)"
       ]
      ],
      "ville": "Bordeaux"
@@ -351,21 +400,38 @@
      "titre": "Clermont-Ferrand · Secteurs scolaires des écoles",
      "producteur": "opendata.clermontmetropole.eu · Ville de Clermont-Ferrand, Licence Ouverte",
      "page": "https://opendata.clermontmetropole.eu/explore/dataset/secteurs-scolaires-des-ecoles-vcf/",
-     "lignes": null,
+     "lignes": 32,
      "lignes_precedentes": null,
-     "carte": "absent de cette mise à jour",
+     "carte": "30 secteurs élémentaires, 32 secteurs maternelles ; zones du 01/02/2024",
      "mise_a_jour": "2026-07-13T12:00:43.626000+00:00",
-     "telecharge_le": null,
-     "etat": "ko",
+     "telecharge_le": "2026-12-02T11:55:38+00:00",
+     "etat": "ok",
      "details": [
       [
        "Adresse lue",
-       "—"
+       "https://opendata.clermontmetropole.eu/api/explore/v2.1/catalog/datasets/secteurs-scolaires-des-ecoles-vcf/exports/csv?delimiter=%3B&select=nom,type,modification_date,geo_shape"
       ],
       [
-       "Erreur",
-       "opendata.clermontmetropole.eu : HTTPSConnectionPool(host='opendata.clermontmetropole.eu', port=443): Max retries exceeded with url: /api/explore/v2.1/catalog/datasets/secteurs-scolaires-des-ecoles-vcf/exports/csv?delimiter=%3B&select=nom,type,modification_date,geo_shape (Caused by ResponseError('too many 429 error responses'))",
-       "alerte"
+       "Rattachement (élémentaires)",
+       "100,0 % des secteurs rattachés à une école",
+       ""
+      ],
+      [
+       "Couverture (élémentaires)",
+       "100,0 % des écoles publiques de la ville ont un secteur"
+      ],
+      [
+       "Rattachement (maternelles)",
+       "100,0 % des secteurs rattachés à une école",
+       ""
+      ],
+      [
+       "Couverture (maternelles)",
+       "100,0 % des écoles publiques de la ville ont un secteur"
+      ],
+      [
+       "Date des zones",
+       "01/02/2024 (date indiquée pour le fichier : 13/07/2026)"
       ]
      ],
      "ville": "Clermont-Ferrand"
@@ -376,15 +442,19 @@
      "producteur": "data.nantesmetropole.fr · Ville de Nantes, Licence Ouverte",
      "page": "https://data.nantesmetropole.fr/explore/dataset/244400404_perimetres-scolaires-nantes/",
      "lignes": 74,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 74,
      "carte": "69 secteurs élémentaires, 71 secteurs maternelles",
-     "mise_a_jour": "2026-11-02T04:01:29.852000+00:00",
-     "telecharge_le": "2026-12-01T23:50:06+00:00",
+     "mise_a_jour": "2026-12-02T04:02:01.383000+00:00",
+     "telecharge_le": "2026-12-02T11:55:44+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.nantesmetropole.fr/api/explore/v2.1/catalog/datasets/244400404_perimetres-scolaires-nantes/exports/csv?delimiter=%3B&select=lib,type,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "74 lignes"
       ],
       [
        "Rattachement (élémentaires)",
@@ -417,15 +487,19 @@
      "producteur": "data.orleans-metropole.fr · Ville d'Orléans, Licence Ouverte",
      "page": "https://data.orleans-metropole.fr/explore/dataset/administratifscol_sect_elem/",
      "lignes": 31,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 31,
      "carte": "31 secteurs élémentaires",
      "mise_a_jour": "2026-03-21T02:00:13+00:00",
-     "telecharge_le": "2026-12-01T23:48:45+00:00",
+     "telecharge_le": "2026-12-02T11:55:36+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.orleans-metropole.fr/api/explore/v2.1/catalog/datasets/administratifscol_sect_elem/exports/csv?delimiter=%3B&select=si_designa,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "31 lignes"
       ],
       [
        "Rattachement (élémentaires)",
@@ -445,15 +519,19 @@
      "producteur": "data.orleans-metropole.fr · Ville d'Orléans, Licence Ouverte",
      "page": "https://data.orleans-metropole.fr/explore/dataset/administratifscol_sect_mater/",
      "lignes": 33,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 33,
      "carte": "33 secteurs maternelles",
      "mise_a_jour": "2026-03-21T02:00:13+00:00",
-     "telecharge_le": "2026-12-01T23:48:45+00:00",
+     "telecharge_le": "2026-12-02T11:55:37+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.orleans-metropole.fr/api/explore/v2.1/catalog/datasets/administratifscol_sect_mater/exports/csv?delimiter=%3B&select=si_designa,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "33 lignes"
       ],
       [
        "Rattachement (maternelles)",
@@ -473,15 +551,19 @@
      "producteur": "opendata.paris.fr · Ville de Paris, ODbL",
      "page": "https://opendata.paris.fr/explore/dataset/secteurs-scolaires-ecoles-elementaires/",
      "lignes": 735,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 735,
      "carte": "369 secteurs élémentaires",
      "mise_a_jour": "2026-03-03T15:53:30+00:00",
-     "telecharge_le": "2026-12-01T23:48:32+00:00",
+     "telecharge_le": "2026-12-02T11:55:27+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/secteurs-scolaires-ecoles-elementaires/exports/csv?delimiter=%3B&select=libelle,zone_commune,lib_etab_1,lib_etab_2,lib_etab_3,lib_etab_4,annee_scol,geo_shape&where=annee_scol%20in%20%28%272025-2026%27%2C%20%272026-2027%27%2C%20%272027-2028%27%29"
+      ],
+      [
+       "Version précédente",
+       "735 lignes"
       ],
       [
        "Année scolaire",
@@ -494,7 +576,7 @@
       ],
       [
        "Couverture (élémentaires)",
-       "96,6 % des écoles publiques de la ville ont un secteur ; sans secteur : E.E.PU BARBANEGRE EA 7 rue Barbanègre, E.E.PU CAMBON 28 rue Cambon, E.E.PU OURCQ EA 105 bis rue de l'Ourcq, E.E.PU PICPUS EA 56 rue de Picpus, E.E.PU SIMON BOLIVAR EA 119 avenue Simon Bolivar, E.E.PU TANGER EA 41 rue de Tanger"
+       "96,6 % des écoles publiques de la ville ont un secteur ; sans secteur : E.E.PU BARBANEGRE EA 7 rue Barbanègre, E.E.PU CAMBON 28 rue Cambon, E.E.PU OURCQ EA 105 bis rue de l'Ourcq, E.E.PU TANGER EA 41 rue de Tanger, E.E.PU EUGENIE COTTON EB 16 rue Eugénie Cotton, E.E.A.PU PICPUS EB 56 rue de Picpus"
       ],
       [
        "Secteurs communs (élémentaires)",
@@ -509,15 +591,19 @@
      "producteur": "opendata.paris.fr · Ville de Paris, ODbL",
      "page": "https://opendata.paris.fr/explore/dataset/secteurs-scolaires-maternelles/",
      "lignes": 783,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 783,
      "carte": "390 secteurs maternelles",
      "mise_a_jour": "2026-03-03T15:53:09+00:00",
-     "telecharge_le": "2026-12-01T23:48:38+00:00",
+     "telecharge_le": "2026-12-02T11:55:31+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/secteurs-scolaires-maternelles/exports/csv?delimiter=%3B&select=libelle,zone_commune,lib_etab_1,lib_etab_2,lib_etab_3,lib_etab_4,annee_scol,geo_shape&where=annee_scol%20in%20%28%272025-2026%27%2C%20%272026-2027%27%2C%20%272027-2028%27%29"
+      ],
+      [
+       "Version précédente",
+       "783 lignes"
       ],
       [
        "Année scolaire",
@@ -545,15 +631,19 @@
      "producteur": "opendata.paris.fr · Ville de Paris, ODbL",
      "page": "https://opendata.paris.fr/explore/dataset/etablissements-scolaires-ecoles-elementaires/",
      "lignes": 724,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 724,
      "carte": "positions des écoles, 100,0 % rattachées à l'annuaire",
      "mise_a_jour": "2026-03-03T15:58:03+00:00",
-     "telecharge_le": "2026-12-01T23:48:33+00:00",
+     "telecharge_le": "2026-12-02T11:55:28+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/etablissements-scolaires-ecoles-elementaires/exports/csv?delimiter=%3B&select=libelle,adresse,annee_scol,geo_point_2d&where=annee_scol%20in%20%28%272025-2026%27%2C%20%272026-2027%27%2C%20%272027-2028%27%29"
+      ],
+      [
+       "Version précédente",
+       "724 lignes"
       ]
      ],
      "ville": "Paris"
@@ -564,15 +654,19 @@
      "producteur": "opendata.paris.fr · Ville de Paris, ODbL",
      "page": "https://opendata.paris.fr/explore/dataset/etablissements-scolaires-maternelles/",
      "lignes": 719,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 719,
      "carte": "positions des écoles, 99,6 % rattachées à l'annuaire",
      "mise_a_jour": "2026-03-03T15:56:28+00:00",
-     "telecharge_le": "2026-12-01T23:48:41+00:00",
+     "telecharge_le": "2026-12-02T11:55:33+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/etablissements-scolaires-maternelles/exports/csv?delimiter=%3B&select=libelle,adresse,annee_scol,geo_point_2d&where=annee_scol%20in%20%28%272025-2026%27%2C%20%272026-2027%27%2C%20%272027-2028%27%29"
+      ],
+      [
+       "Version précédente",
+       "719 lignes"
       ],
       [
        "Non rattachées",
@@ -588,15 +682,19 @@
      "producteur": "data.agglo-carene.fr · Ville de Saint-Nazaire, Licence Ouverte",
      "page": "https://data.agglo-carene.fr/explore/dataset/214401846_educ_perimetre_ecole_prox_184/",
      "lignes": 20,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 20,
      "carte": "20 secteurs élémentaires, 20 secteurs maternelles",
      "mise_a_jour": "2026-11-25T00:01:10.369000+00:00",
-     "telecharge_le": "2026-12-01T23:50:02+00:00",
+     "telecharge_le": "2026-12-02T11:55:42+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.agglo-carene.fr/api/explore/v2.1/catalog/datasets/214401846_educ_perimetre_ecole_prox_184/exports/csv?delimiter=%3B&select=nom,type,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "20 lignes"
       ],
       [
        "Rattachement (élémentaires)",
@@ -625,15 +723,19 @@
      "producteur": "data.strasbourg.eu · Ville de Strasbourg, Licence Ouverte",
      "page": "https://data.strasbourg.eu/explore/dataset/secteurs_scolaires_ecoles_elementaires/",
      "lignes": 50,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 50,
      "carte": "50 secteurs élémentaires",
      "mise_a_jour": "2026-10-01T17:02:12+00:00",
-     "telecharge_le": "2026-12-01T23:48:43+00:00",
+     "telecharge_le": "2026-12-02T11:55:35+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.strasbourg.eu/api/explore/v2.1/catalog/datasets/secteurs_scolaires_ecoles_elementaires/exports/csv?delimiter=%3B&select=nom_secteur,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "50 lignes"
       ],
       [
        "Rattachement (élémentaires)",
@@ -657,15 +759,19 @@
      "producteur": "data.strasbourg.eu · Ville de Strasbourg, Licence Ouverte",
      "page": "https://data.strasbourg.eu/explore/dataset/secteurs_scolaires_ecoles_maternelles/",
      "lignes": 59,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 59,
      "carte": "59 secteurs maternelles",
      "mise_a_jour": "2026-10-01T17:02:09+00:00",
-     "telecharge_le": "2026-12-01T23:48:43+00:00",
+     "telecharge_le": "2026-12-02T11:55:35+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.strasbourg.eu/api/explore/v2.1/catalog/datasets/secteurs_scolaires_ecoles_maternelles/exports/csv?delimiter=%3B&select=nom_secteur,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "59 lignes"
       ],
       [
        "Rattachement (maternelles)",
@@ -685,15 +791,19 @@
      "producteur": "data.tours-metropole.fr · Ville de Tours, Licence Ouverte",
      "page": "https://data.tours-metropole.fr/explore/dataset/sectorisation_ecole_elementaire/",
      "lignes": 33,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 33,
      "carte": "33 secteurs élémentaires ; zones du 03/09/2026",
      "mise_a_jour": "2022-03-24T14:34:28+00:00",
-     "telecharge_le": "2026-12-01T23:50:00+00:00",
+     "telecharge_le": "2026-12-02T11:55:40+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.tours-metropole.fr/api/explore/v2.1/catalog/datasets/sectorisation_ecole_elementaire/exports/csv?delimiter=%3B&select=nom,date_maj,rne,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "33 lignes"
       ],
       [
        "Rattachement (élémentaires)",
@@ -717,15 +827,19 @@
      "producteur": "data.tours-metropole.fr · Ville de Tours, Licence Ouverte",
      "page": "https://data.tours-metropole.fr/explore/dataset/sectorisation-polygone-des-ecoles-maternelle-tours/",
      "lignes": 35,
-     "lignes_precedentes": null,
+     "lignes_precedentes": 35,
      "carte": "35 secteurs maternelles ; zones du 06/12/2023",
      "mise_a_jour": "2022-03-24T14:34:28+00:00",
-     "telecharge_le": "2026-12-01T23:50:01+00:00",
+     "telecharge_le": "2026-12-02T11:55:40+00:00",
      "etat": "ok",
      "details": [
       [
        "Adresse lue",
        "https://data.tours-metropole.fr/api/explore/v2.1/catalog/datasets/sectorisation-polygone-des-ecoles-maternelle-tours/exports/csv?delimiter=%3B&select=nom,date_maj,rne,geo_shape"
+      ],
+      [
+       "Version précédente",
+       "35 lignes"
       ],
       [
        "Rattachement (maternelles)",
@@ -770,7 +884,7 @@
       ],
       [
        "Zones (maternelles)",
-       "11 363 communes à une seule école publique (dont 1 479 en RPI concentré), 2 727 RPI dispersés sur 6 307 communes ; 637 941 élèves, 35,0 % des élèves du public"
+       "11 363 communes à une seule école publique (dont 1 479 en RPI concentré), 2 727 RPI dispersés sur 6 307 communes ; 637 917 élèves, 35,0 % des élèves du public"
       ],
       [
        "Hors de la règle (maternelles)",
@@ -977,6 +1091,48 @@
   },
   {
    "libelle": "Secteurs des écoles, Ville d'Orléans, maternelles : coherence",
+   "valeur": 100.0,
+   "seuil": 90.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
+   "libelle": "Secteurs des écoles, Ville de Clermont-Ferrand, élémentaires : rattachement",
+   "valeur": 100.0,
+   "seuil": 95.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
+   "libelle": "Secteurs des écoles, Ville de Clermont-Ferrand, élémentaires : couverture",
+   "valeur": 100.0,
+   "seuil": 90.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
+   "libelle": "Secteurs des écoles, Ville de Clermont-Ferrand, élémentaires : coherence",
+   "valeur": 100.0,
+   "seuil": 90.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
+   "libelle": "Secteurs des écoles, Ville de Clermont-Ferrand, maternelles : rattachement",
+   "valeur": 100.0,
+   "seuil": 95.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
+   "libelle": "Secteurs des écoles, Ville de Clermont-Ferrand, maternelles : couverture",
+   "valeur": 100.0,
+   "seuil": 90.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
+   "libelle": "Secteurs des écoles, Ville de Clermont-Ferrand, maternelles : coherence",
    "valeur": 100.0,
    "seuil": 90.0,
    "unite": "%",
@@ -1248,8 +1404,6 @@
  "verification": "ok",
  "erreurs": [],
  "problemes": [
-  "secteurs_clermont_secteurs_scolaires_des_ecoles_vcf : téléchargement impossible (HTTPSConnectionPool(host='opendata.clermontmetropole.eu', port=443): Max retries exceeded with url: /api/explore/v2.1/catalog/datasets/secteurs-scolaires-des-ecoles-vcf/exports/csv?delimiter=%3B&select=nom,type,modification_date,geo_shape (Caused by ResponseError('too many 429 error responses')))",
-  "secteurs des écoles (Ville de Clermont-Ferrand) : secteurs-scolaires-des-ecoles-vcf indisponible",
   "transports : aucune donnée (téléchargement ou calcul en échec, rien en cache)"
  ]
 }
