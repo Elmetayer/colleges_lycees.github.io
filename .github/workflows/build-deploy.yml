@@ -92,12 +92,16 @@ jobs:
         id: age
         run: python pipeline/transports.py age --entree transports-out
 
+      # Délai propre à cette étape (sous celui du job) : un téléchargement trop lent échoue proprement,
+      # le job continue avec la version en cache ou sans transports, et la carte est publiée quand même.
+      # curl abandonne aussi un transfert bloqué (moins de 200 ko/s pendant 3 minutes).
       - name: Télécharger et filtrer l'extrait OSM (Geofabrik)
         if: steps.age.outputs.telecharger == '1'
         continue-on-error: true
+        timeout-minutes: 55
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-          curl -sSfL --retry 4 --retry-delay 30 -o france.osm.pbf https://download.geofabrik.de/europe/france-latest.osm.pbf
+          curl -sSfL --retry 4 --retry-delay 30 --speed-limit 200000 --speed-time 180 -o france.osm.pbf https://download.geofabrik.de/europe/france-latest.osm.pbf
           osmium tags-filter france.osm.pbf \
             r/route=subway,monorail,light_rail,tram,train,funicular,aerialway \
             r/route_master=subway,monorail,light_rail,tram,train,funicular,aerialway \
@@ -242,7 +246,9 @@ jobs:
           path: site
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # always() : sans lui, un job en amont annulé ou en échec (transports, qui a son propre continue-on-error)
+    # sautait la publication. On publie dès que le build (vérification comprise) a réussi.
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
