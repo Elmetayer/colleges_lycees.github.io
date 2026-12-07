@@ -399,6 +399,14 @@ async def ouvrir_fiche(pg, nom, attendu, selecteur="#fiche-contenu .onglets butt
         await pg.wait_for_timeout(200)
         if await pg.evaluate("document.getElementById('contact').open"):
             return "la fenêtre de contact ne se ferme pas"
+    # Fenêtre de contact ouverte au moment de fermer la fiche (vue sur le build de la PR #57) : on dit par quoi
+    # (type, contexte, élément actif) au lieu d'attendre 30 s un clic impossible.
+    etat = await pg.evaluate("""(() => { const d = document.getElementById('contact'), a = document.activeElement;
+      return d.open ? {type: document.getElementById('contact-type').value, contexte: document.getElementById('contact-contexte').textContent,
+                       actif: a ? a.outerHTML.slice(0, 160) : null, hash: location.hash} : null; })()""")
+    if etat:
+        await pg.keyboard.press("Escape")
+        return f"fiche « {nom} » : la fenêtre de contact est ouverte avant la fermeture de la fiche ({etat})"
     await pg.click("#fermer")
     return None
 
