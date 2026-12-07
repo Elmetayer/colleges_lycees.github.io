@@ -4,23 +4,27 @@
 # Sources essayées dans l'ordre (choix de Bruno du 7/12/2026, après des téléchargements Geofabrik de plus de 55 min
 # depuis Actions à partir du 1/12) :
 #   1. OpenStreetMap France (download.openstreetmap.fr), extrait mis à jour chaque jour ;
-#   2. Geofabrik (download.geofabrik.de), en secours.
-# Chaque source a son propre délai ; un extrait plus vieux que AGE_MAX_JOURS jours est refusé (miroir en retard).
+#   2. Geofabrik (download.geofabrik.de), en secours ;
+#   3. en dernier recours, OpenStreetMap France même en retard (jusqu'à 24 jours, sous le seuil de 25 jours de
+#      pipeline/transports.py) : mieux qu'aucun calque.
+# Chaque source a son propre délai et un âge maximal d'extrait : le 7/12/2026, l'extrait d'OpenStreetMap France arrivait
+# en 3 min mais datait de 14 jours, Geofabrik en 28 min avec les données de la veille.
 #
 # Sorties : filtre-neuf.osm.pbf (extrait filtré, environ 15 Mo) et source-osm.txt (page de la source utilisée).
 # Code de sortie 1 si aucune source n'a abouti : le job garde alors la version précédente.
 set -u
 
-AGE_MAX_JOURS=7
+# url|page|délai en minutes|âge maximal de l'extrait en jours
 SOURCES=(
-  "https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf|https://download.openstreetmap.fr/extracts/europe/|45"
-  "https://download.geofabrik.de/europe/france-latest.osm.pbf|https://download.geofabrik.de/europe/france.html|45"
+  "https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf|https://download.openstreetmap.fr/extracts/europe/|30|7"
+  "https://download.geofabrik.de/europe/france-latest.osm.pbf|https://download.geofabrik.de/europe/france.html|45|7"
+  "https://download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf|https://download.openstreetmap.fr/extracts/europe/|15|24"
 )
 
 rm -f filtre-neuf.osm.pbf source-osm.txt
 
 for s in "${SOURCES[@]}"; do
-  IFS='|' read -r url page minutes <<< "$s"
+  IFS='|' read -r url page minutes age_max <<< "$s"
   rm -f france.osm.pbf
   echo "::group::$url (au plus $minutes min)"
   debut=$(date +%s)
@@ -45,8 +49,8 @@ for s in "${SOURCES[@]}"; do
   if [ -n "$date_osm" ]; then
     age=$(( ($(date +%s) - $(date -d "$date_osm" +%s)) / 86400 ))
     echo "données OSM du $date_osm ($age jours)"
-    if [ "$age" -gt "$AGE_MAX_JOURS" ]; then
-      echo "! $url : extrait trop ancien (plus de $AGE_MAX_JOURS jours), source suivante"
+    if [ "$age" -gt "$age_max" ]; then
+      echo "! $url : extrait trop ancien (plus de $age_max jours), source suivante"
       continue
     fi
   fi
