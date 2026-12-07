@@ -61,14 +61,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  # Calque Transports (pipeline/transports.py) : lignes, réseau TER, téléphériques urbains et gares d'OpenStreetMap. L'extrait France de Geofabrik
-  # (4,8 Go, une vingtaine de minutes) n'est retéléchargé que si les données en cache ont plus de 25 jours ;
-  # l'extrait filtré (environ 15 Mo) reste en cache pour recalculer sans retélécharger. En cas d'échec, la
+  # Calque Transports (pipeline/transports.py) : lignes, réseau TER, téléphériques urbains et gares d'OpenStreetMap. L'extrait France
+  # (environ 5 Go, OpenStreetMap France puis Geofabrik en secours) n'est retéléchargé que si les données gardées ont plus de 25 jours ;
+  # l'extrait filtré (environ 15 Mo) est gardé pour recalculer sans retélécharger. Les données gardées viennent du cache Actions,
+  # sinon de la copie durable (branche transports-donnees), que GitHub n'efface pas au bout de 7 jours. En cas d'échec, la
   # version précédente est publiée (et signalée sur la page de suivi), ou la carte sans transports.
   transports:
     runs-on: ubuntu-latest
     continue-on-error: true
-    timeout-minutes: 80
+    timeout-minutes: 130
+    permissions:
+      # Écriture : les transports calculés sont rangés dans la branche transports-donnees (builds de main seulement).
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -88,38 +92,51 @@ jobs:
           key: transports-${{ github.run_id }}
           restore-keys: transports-
 
+      - name: Reprendre la copie durable si le cache est vide (branche transports-donnees)
+        continue-on-error: true
+        run: |
+          if [ -f transports-out/bilan.json ]; then echo "transports repris du cache Actions"; exit 0; fi
+          if ! git ls-remote --exit-code --heads origin transports-donnees > /dev/null; then echo "pas encore de copie durable"; exit 0; fi
+          git fetch --quiet --depth 1 origin transports-donnees
+          mkdir -p transports-out
+          git archive FETCH_HEAD | tar -x -C transports-out
+          rm -f transports-out/README.md
+          touch transports-out/.copie-durable
+          echo "transports repris de la copie durable : $(ls transports-out | tr '\n' ' ')"
+
       - name: Faut-il retélécharger ou recalculer ?
         id: age
         run: python pipeline/transports.py age --entree transports-out
 
-      # Délai propre à cette étape (sous celui du job) : un téléchargement trop lent échoue proprement,
-      # le job continue avec la version en cache ou sans transports, et la carte est publiée quand même.
-      # curl abandonne aussi un transfert bloqué (moins de 200 ko/s pendant 3 minutes).
-      - name: Télécharger et filtrer l'extrait OSM (Geofabrik)
+      # Chaque source a son délai (45 min) dans le script, et l'étape le sien (sous celui du job) : un téléchargement
+      # trop lent échoue proprement, le job continue avec la version gardée ou sans transports, et la carte est
+      # publiée quand même.
+      - name: Télécharger et filtrer l'extrait OSM (OpenStreetMap France, Geofabrik en secours)
         if: steps.age.outputs.telecharger == '1'
         continue-on-error: true
-        timeout-minutes: 55
+        timeout-minutes: 100
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-          curl -sSfL --retry 4 --retry-delay 30 --speed-limit 200000 --speed-time 180 -o france.osm.pbf https://download.geofabrik.de/europe/france-latest.osm.pbf
-          osmium tags-filter france.osm.pbf \
-            r/route=subway,monorail,light_rail,tram,train,funicular,aerialway \
-            r/route_master=subway,monorail,light_rail,tram,train,funicular,aerialway \
-            w/aerialway=cable_car,gondola \
-            nwr/railway=station,halt,tram_stop nwr/public_transport=station \
-            -o filtre-neuf.osm.pbf --overwrite
-          rm france.osm.pbf
-          ls -lh filtre-neuf.osm.pbf
+          bash pipeline/telecharger_osm.sh
 
       - name: Calculer lignes et gares
         if: steps.age.outputs.recalculer == '1'
         continue-on-error: true
         run: |
-          if [ -f filtre-neuf.osm.pbf ]; then pbf=filtre-neuf.osm.pbf; tele=ok
+          source=""
+          if [ -f filtre-neuf.osm.pbf ]; then pbf=filtre-neuf.osm.pbf; tele=ok; source=$(cat source-osm.txt 2>/dev/null)
           elif [ "${{ steps.age.outputs.telecharger }}" = "1" ]; then pbf=transports-out/filtre.osm.pbf; tele=echec
           else pbf=transports-out/filtre.osm.pbf; tele=non_necessaire; fi
           if [ ! -f "$pbf" ]; then echo "aucun extrait OSM disponible"; exit 1; fi
-          python pipeline/transports.py calculer --pbf "$pbf" --sortie transports-out --telechargement "$tele"
+          python pipeline/transports.py calculer --pbf "$pbf" --sortie transports-out --telechargement "$tele" --source "$source"
+
+      - name: Ranger les transports dans la branche transports-donnees (copie durable)
+        # Builds de main seulement (pas les PR) ; rien n'est poussé si la copie est déjà à jour.
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python pipeline/transports.py ranger --entree transports-out --branche transports-donnees
 
       - name: Garder les transports pour le prochain passage
         if: always()

@@ -4,16 +4,21 @@ Option A choisie par Bruno le 18/11/2026 : lignes urbaines à leurs couleurs (m�
 urbains, RER, Transilien, Léman Express) et toutes les gares en points ; au clic, une gare ou une station donne les
 lignes qui la desservent (TER compris). Diagnostic préalable : branche diag-transports.
 
-Source : extrait France de Geofabrik (download.geofabrik.de, mis à jour chaque jour), filtré par osmium dans le job
-« transports » du workflow. Licence ODbL (© contributeurs OpenStreetMap). L'extrait (4,8 Go) met une vingtaine de
-minutes à se télécharger : il n'est repris que si les données gardées en cache ont plus de AGE_MAX_JOURS jours ;
-l'extrait filtré (environ 15 Mo) est gardé en cache pour recalculer sans retélécharger quand la méthode change
-(VERSION_CALCUL).
+Source : extrait France d'OpenStreetMap France (download.openstreetmap.fr), Geofabrik (download.geofabrik.de) en secours,
+tous deux mis à jour chaque jour, téléchargé et filtré par osmium dans le job « transports » du workflow
+(pipeline/telecharger_osm.sh ; OpenStreetMap France en premier depuis le 7/12/2026, Geofabrik dépassant 55 min depuis
+Actions). Licence ODbL (© contributeurs OpenStreetMap). L'extrait (environ 5 Go) n'est repris que si les données
+gardées ont plus de AGE_MAX_JOURS jours ; l'extrait filtré (environ 15 Mo) est gardé pour recalculer sans retélécharger
+quand la méthode change (VERSION_CALCUL).
+
+Données gardées : cache Actions, et copie durable dans la branche transports-donnees (commande « ranger », builds de
+main), reprise quand le cache a expiré (GitHub efface les caches inutilisés depuis 7 jours).
 
 Commandes :
   python pipeline/transports.py age --entree transports-out          # faut-il retélécharger, recalculer ?
   python pipeline/transports.py calculer --pbf filtre.osm.pbf --sortie transports-out
   python pipeline/transports.py assembler --entree transports-out --out site/data
+  python pipeline/transports.py ranger --entree transports-out --branche transports-donnees   # copie durable
 """
 from __future__ import annotations
 
@@ -24,6 +29,7 @@ import math
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -33,7 +39,10 @@ VERSION_CALCUL = 4  # 2 : un TER marqué « commuter » reste un TER ; 3 : TER e
                     # 4 : téléphérique déjà présent par sa relation non repris par ses voies (Téléo en triple)
 VERSION_FILTRE = 3  # extrait filtré (osmium tags-filter du workflow) : 3 = téléphériques ajoutés ; plus ancien → retélécharger
 AGE_MAX_JOURS = 25
-PAGE_SOURCE = "https://download.geofabrik.de/europe/france.html"
+PAGE_SOURCE = "https://download.geofabrik.de/europe/france.html"  # source par défaut (calculs d'avant le 7/12/2026)
+PAGE_OSMFR = "https://download.openstreetmap.fr/extracts/europe/"
+# Fichiers de la copie durable (branche transports-donnees) : de quoi publier le calque et recalculer sans retélécharger.
+FICHIERS_DURABLES = ("lignes.geojson", "gares.geojson", "ter.geojson", "bilan.json", "frontiere.geojson", "filtre.osm.pbf")
 # Contours des départements (Etalab, découpage administratif) pour couper les lignes à la frontière.
 CONTOURS = [f"https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/{a}/geojson/departements-100m.geojson"
             for a in (2026, 2025, 2024, 2023)]
@@ -224,7 +233,11 @@ def frontiere(cache: Path | None = None, sortie: Path | None = None):
 
 # ---------------------------------------------------------------- calcul
 
-def calculer(pbf: str, sortie: Path, cache_frontiere: Path | None = None) -> dict:
+def nom_source(page: str | None) -> str:
+    return "OpenStreetMap France" if "openstreetmap.fr" in str(page or "") else "Geofabrik"
+
+
+def calculer(pbf: str, sortie: Path, cache_frontiere: Path | None = None, source: str | None = None) -> dict:
     from shapely.geometry import MultiLineString, Point, mapping
     from shapely.ops import linemerge
     from shapely.prepared import prep
@@ -433,7 +446,7 @@ def calculer(pbf: str, sortie: Path, cache_frontiere: Path | None = None) -> dic
         "version": VERSION_CALCUL,
         "donnees_osm": date_osm,
         "calcule_le": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "source": PAGE_SOURCE,
+        "source": source or PAGE_SOURCE,
         "frontiere": url_contours,
         "lignes": dict(dessinees),
         "lignes_total": sum(dessinees.values()),
@@ -507,10 +520,16 @@ def cmd_age(args) -> int:
     log(f"données OSM en cache : {bilan.get('donnees_osm')} ({'—' if age is None else f'{age:.0f} jours'}), "
         f"version {bilan.get('version')} (actuelle {VERSION_CALCUL}), frontière {bilan.get('frontiere') or 'absente'}, extrait filtré {'présent' if filtre else 'absent'} "
         f"→ télécharger {int(telecharger)}, recalculer {int(recalculer)}")
+    # Données reprises de la copie durable (branche transports-donnees) plutôt que du cache Actions : marqueur
+    # posé par le workflow, retiré ici pour qu'il ne passe pas dans le cache du prochain passage.
+    marqueur = entree / ".copie-durable"
+    origine = "copie_durable" if marqueur.exists() else "cache" if bilan else None
+    marqueur.unlink(missing_ok=True)
     # État du passage, complété par « calculer » ; lu par « assembler » (version reprise ou non).
     entree.mkdir(parents=True, exist_ok=True)
     (entree / "passage.json").write_text(json.dumps({"telechargement": "a_faire" if telecharger else "non_necessaire",
-                                                     "calcul": "a_faire" if recalculer else "non_necessaire"}), encoding="utf-8")
+                                                     "calcul": "a_faire" if recalculer else "non_necessaire",
+                                                     "origine": origine}), encoding="utf-8")
     sortie = os.environ.get("GITHUB_OUTPUT")
     if sortie:
         with open(sortie, "a", encoding="utf-8") as f:
@@ -521,10 +540,13 @@ def cmd_age(args) -> int:
 def cmd_calculer(args) -> int:
     """Calcule dans un dossier temporaire et ne remplace la sortie qu'en cas de succès."""
     sortie = Path(args.sortie)
-    passage = {"telechargement": args.telechargement, "calcul": "echec"}
+    avant = lire_json(sortie / "passage.json") or {}
+    passage = {"telechargement": args.telechargement, "calcul": "echec", "origine": avant.get("origine")}
+    # Source : celle du téléchargement de ce passage, sinon celle de l'extrait filtré gardé.
+    source = args.source or (lire_json(sortie / "bilan.json") or {}).get("source") or PAGE_SOURCE
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            calculer(args.pbf, Path(tmp), sortie / "frontiere.geojson")
+            calculer(args.pbf, Path(tmp), sortie / "frontiere.geojson", source)
         except (Exception, SystemExit) as exc:  # noqa: BLE001
             log(f"! calcul des transports en échec : {exc}")
             sortie.mkdir(parents=True, exist_ok=True)
@@ -564,12 +586,51 @@ def cmd_assembler(args) -> int:
         meta["transports"]["passage"] = passage or {"telechargement": "non_necessaire", "calcul": "non_necessaire"}
         # Version précédente gardée : téléchargement ou calcul de ce passage en échec.
         meta["transports"]["reprise"] = passage.get("telechargement") == "echec" or passage.get("calcul") in ("echec", "a_faire")
-        meta.setdefault("sources", []).append({"cle": "osm_transports", "titre": "Lignes, gares et stations de transport (OpenStreetMap, extrait Geofabrik), ODbL",
-                                               "page": PAGE_SOURCE, "mise_a_jour": (bilan.get("donnees_osm") or "")[:10] or None})
+        page = bilan.get("source") or PAGE_SOURCE
+        meta.setdefault("sources", []).append({"cle": "osm_transports", "titre": f"Lignes, gares et stations de transport (OpenStreetMap, extrait {nom_source(page)}), ODbL",
+                                               "page": page, "mise_a_jour": (bilan.get("donnees_osm") or "")[:10] or None})
         if not bilan.get("frontiere"):
             meta.setdefault("problemes", []).append("transports : contours des départements injoignables, lignes non coupées à la frontière")
         log(f"transports : {bilan.get('lignes_total')} lignes, {sum((bilan.get('gares') or {}).values())} gares et arrêts, données OSM du {bilan.get('donnees_osm')}")
     meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    return 0
+
+
+def cmd_ranger(args) -> int:
+    """Copie durable : range les transports calculés dans la branche transports-donnees (un seul commit, remplacé à chaque
+    mise à jour pour que la branche ne grossisse pas). Rien n'est poussé si la copie a déjà le même bilan."""
+    entree = Path(args.entree)
+    bilan = lire_json(entree / "bilan.json")
+    if not bilan or not all((entree / n).exists() for n in ("lignes.geojson", "gares.geojson", "filtre.osm.pbf")):
+        log("copie durable : rien à ranger (pas de transports calculés)")
+        return 0
+    depot = f"https://x-access-token:{os.environ['GITHUB_TOKEN']}@github.com/{os.environ['GITHUB_REPOSITORY']}.git"
+    git = lambda *a, cwd=None: subprocess.run(["git", *a], cwd=cwd, check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp) / "copie"
+        if subprocess.run(["git", "ls-remote", "--exit-code", "--heads", depot, args.branche], capture_output=True).returncode == 0:
+            git("clone", "--quiet", "--depth", "1", "--branch", args.branche, depot, str(d))
+            if lire_json(d / "bilan.json") == bilan:
+                log(f"copie durable : déjà à jour (données OSM du {bilan.get('donnees_osm')})")
+                return 0
+            shutil.rmtree(d)
+        git("init", "--quiet", "-b", args.branche, str(d))
+        git("remote", "add", "origin", depot, cwd=d)
+        git("config", "user.name", "github-actions[bot]", cwd=d)
+        git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com", cwd=d)
+        for nom in FICHIERS_DURABLES:
+            if (entree / nom).exists():
+                shutil.copy(entree / nom, d / nom)
+        (d / "README.md").write_text(
+            "Copie durable du calque Transports de la carte scolaire (pipeline/transports.py ranger), écrite par le workflow "
+            "« Construire et publier la carte » après chaque calcul réussi sur main, et reprise quand le cache Actions a expiré. "
+            "Un seul commit, remplacé à chaque mise à jour. Ne pas supprimer cette branche (sans elle, un téléchargement "
+            "en échec fait disparaître le calque du site). Données © contributeurs OpenStreetMap, ODbL.\n", encoding="utf-8")
+        git("add", "-A", cwd=d)
+        git("commit", "--quiet", "-m", f"Transports : données OSM du {bilan.get('donnees_osm')} ({nom_source(bilan.get('source'))}), "
+            f"calcul du {bilan.get('calcule_le')}", cwd=d)
+        git("push", "--quiet", "--force", "origin", args.branche, cwd=d)
+    log(f"copie durable : rangée dans la branche {args.branche} (données OSM du {bilan.get('donnees_osm')})")
     return 0
 
 
@@ -582,11 +643,15 @@ def main() -> int:
     c.add_argument("--pbf", required=True)
     c.add_argument("--sortie", default="transports-out")
     c.add_argument("--telechargement", default="ok", help="ok | echec | non_necessaire (consigné dans passage.json)")
+    c.add_argument("--source", default="", help="page de la source de l'extrait téléchargé (source-osm.txt)")
     s = sous.add_parser("assembler")
     s.add_argument("--entree", default="transports-out")
     s.add_argument("--out", default="site/data")
+    r = sous.add_parser("ranger")
+    r.add_argument("--entree", default="transports-out")
+    r.add_argument("--branche", default="transports-donnees")
     args = ap.parse_args()
-    return {"age": cmd_age, "calculer": cmd_calculer, "assembler": cmd_assembler}[args.cmd](args)
+    return {"age": cmd_age, "calculer": cmd_calculer, "assembler": cmd_assembler, "ranger": cmd_ranger}[args.cmd](args)
 
 
 if __name__ == "__main__":
