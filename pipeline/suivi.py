@@ -230,10 +230,12 @@ def ligne_zones_communes(meta: dict) -> dict:
 
 
 def ligne_transports(meta: dict) -> dict:
-    """Calque Transports (pipeline/transports.py) : lignes et gares d'OpenStreetMap, extrait France de Geofabrik."""
+    """Calque Transports (pipeline/transports.py) : lignes et gares d'OpenStreetMap, extrait France d'OpenStreetMap France
+    (Geofabrik en secours, et pour les calculs d'avant le 7/12/2026)."""
     t = meta.get("transports")
+    page = (t or {}).get("source") or "https://download.openstreetmap.fr/extracts/europe/"
     base = {"cle": "osm_transports", "titre": "Transports · lignes, gares et stations (OpenStreetMap)",
-            "producteur": "OpenStreetMap (Geofabrik), ODbL", "page": "https://download.geofabrik.de/europe/france.html",
+            "producteur": f"OpenStreetMap ({'OpenStreetMap France' if 'openstreetmap.fr' in page else 'Geofabrik'}), ODbL", "page": page,
             "lignes": None, "mise_a_jour": None, "telecharge_le": None}
     if not t:
         return dict(base, carte="calque absent de cette mise à jour", etat="ko",
@@ -254,6 +256,8 @@ def ligne_transports(meta: dict) -> dict:
         details.append(["Écartées", ", ".join(f"{nombre(n)} {k.replace('_', ' ')}" for k, n in ecartees.items())])
     passage = t.get("passage") or {}
     etat = "ok"
+    if passage.get("origine") == "copie_durable":
+        details.append(["Données gardées", "reprises de la copie durable (branche transports-donnees) : le cache Actions avait expiré"])
     if t.get("reprise"):
         etat = "partiel"
         details.append(["Version réutilisée", f"téléchargement {passage.get('telechargement')}, calcul {passage.get('calcul')} : "
