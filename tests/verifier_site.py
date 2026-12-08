@@ -29,6 +29,7 @@ Les secteurs absents ne bloquent pas : ils sont signalés en avertissement.
 SIMULER_CONCORDANCE (variable d'environnement, ex. 0.95) remplace CONCORDANCE_MINIMALE pour vérifier le blocage.
 """
 import asyncio
+import collections
 import functools
 import http.server
 import json
@@ -346,16 +347,23 @@ def college_hors_idf(contenus):
         p = f["properties"]
         d = norm_dep(p.get("dep", ""))
         if p.get("secteur") == "public" and "taux_reussite" in p and d in fichiers and d not in ("75", "77", "78", "91", "92", "93", "94", "95"):
-            return p["nom"], fichiers[d]
+            return recherche_unique(p), fichiers[d]
     return None, None
 
 
+def recherche_unique(p):
+    """Texte à taper dans la recherche pour retrouver cet établissement et pas un homonyme : nom et commune.
+    Le 8/12/2026, « Collège Simone Veil » seul ouvrait le collège d'Argentat-sur-Dordogne au lieu de celui du Morbihan."""
+    return f"{p['nom']} {p.get('commune', '')}".strip()
+
+
 def exemple(contenus, fichier, cle):
-    """Nom d'un établissement qui a l'indicateur `cle`, pour tester sa fiche."""
-    for f in contenus.get(fichier, {}).get("features", []):
-        if cle in f["properties"]:
-            return f["properties"]["nom"]
-    return None
+    """Nom et commune d'un établissement qui a l'indicateur `cle`, pour tester sa fiche ; de préférence un nom porté
+    par un seul établissement."""
+    props = [f["properties"] for f in contenus.get(fichier, {}).get("features", [])]
+    noms = collections.Counter(p.get("nom") for p in props)
+    avec = sorted((p for p in props if cle in p), key=lambda p: noms[p.get("nom")] > 1)
+    return recherche_unique(avec[0]) if avec else None
 
 
 async def ouvrir_fiche(pg, nom, attendu, selecteur="#fiche-contenu .onglets button", attente=1200, interdit=None, onglet=None, signaler=False):
@@ -393,7 +401,10 @@ async def ouvrir_fiche(pg, nom, attendu, selecteur="#fiche-contenu .onglets butt
         await pg.wait_for_timeout(300)
         ouvert = await pg.evaluate("document.getElementById('contact').open")
         contexte = await pg.evaluate("document.getElementById('contact-contexte').textContent")
-        if not ouvert or nom.split()[-1] not in contexte:
+        # Le contexte reprend le nom tel qu'écrit dans les données (souvent en capitales) et la commune.
+        if not ouvert or nom.split()[-1].casefold() not in contexte.casefold():
+            if ouvert:
+                await pg.click("#contact-fermer")
             return f"« Signaler une erreur » sur la fiche « {nom} » : fenêtre {'ouverte' if ouvert else 'fermée'}, contexte « {contexte} »"
         await pg.click("#contact-fermer")
         await pg.wait_for_timeout(200)
