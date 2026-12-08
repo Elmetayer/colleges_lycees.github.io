@@ -1,0 +1,114 @@
+{
+ "version": 4,
+ "donnees_osm": "2026-12-07T21:21:35Z",
+ "calcule_le": "2026-12-08T13:24:26+00:00",
+ "source": "https://download.geofabrik.de/europe/france.html",
+ "frontiere": "https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/2026/geojson/departements-100m.geojson",
+ "lignes": {
+  "tram": 101,
+  "metro": 30,
+  "rer": 5,
+  "funiculaire": 5,
+  "transilien": 9,
+  "banlieue": 6,
+  "tram-train": 6,
+  "telepherique": 2
+ },
+ "lignes_total": 164,
+ "lignes_avec_couleur": 163,
+ "lignes_osm": {
+  "tram": 101,
+  "metro": 30,
+  "rer": 5,
+  "regional": 548,
+  "grande-ligne": 120,
+  "funiculaire": 5,
+  "transilien": 9,
+  "banlieue": 6,
+  "tram-train": 6,
+  "telepherique": 2
+ },
+ "ecartees": {
+  "coupees_frontiere": 14,
+  "hors_france": 4,
+  "touristiques": 34,
+  "hors_metropole": 7
+ },
+ "gares": {
+  "tram": 1723,
+  "gare": 2218,
+  "metro": 536,
+  "halte": 1032,
+  "funiculaire": 28,
+  "tram-train": 50
+ },
+ "gares_avec_lignes": 2846,
+ "objets_retenus": {
+  "tram": 3399,
+  "gare": 2267,
+  "metro": 549,
+  "halte": 1037,
+  "funiculaire": 29,
+  "tram-train": 51
+ },
+ "metro": {
+  "Paris": [
+   "1",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "2",
+   "3",
+   "3bis",
+   "4",
+   "5",
+   "6",
+   "7",
+   "7bis",
+   "8",
+   "9",
+   "Orlyval"
+  ],
+  "Lyon": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "Marseille": [
+   "M1",
+   "M2"
+  ],
+  "Lille": [
+   "1",
+   "2"
+  ],
+  "Toulouse": [
+   "A",
+   "B"
+  ],
+  "Rennes": [
+   "a",
+   "b"
+  ]
+ },
+ "rer": [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E"
+ ],
+ "ter_km": 35041,
+ "telepheriques": [
+  "Bibus · Téléphérique C : Ateliers ↔ Jean Moulin",
+  "Tisséo · Téléo: Oncopole - Lise Enjalbert ⇆ Université Paul Sabatier"
+ ],
+ "taille_mo": {
+  "lignes": 0.46,
+  "gares": 1.24,
+  "ter": 1.06
+ }
+}
