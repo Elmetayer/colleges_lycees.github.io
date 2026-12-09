@@ -33,7 +33,10 @@ site/                     site statique publié sur GitHub Pages
                           mesure d'audience : GoatCounter (macartescolaire.goatcounter.com, sans cookie), script en bas de chaque page,
                           actions comptées par compter() dans app.js (fiches par UAI, recherches, collège de secteur trouvé)
   data/                   fichiers générés par le script (non versionnés) ; data/fiches/ : historiques par département
-.github/workflows/        construction et publication automatiques
+outils/plans/             import des plans de secteurs publiés en image (lancé à la main) : calage.py, calage.html (voir outils/plans/README.md)
+plans/                    plans image rangés : <code INSEE>-<ville>/<niveau>-<rentrée>/ avec l'image, plan.json (source) et calage.json
+tests/verifier_plans.py   test des outils des plans image (workflow « Outils des plans image »)
+.github/workflows/        construction et publication automatiques ; outils-plans.yml : test des outils des plans image
 ```
 
 ## Fonctionnement

@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "image": {
+    "fichier": "plan.jpg",
+    "sha256": "0f80300991ace953f8200f150055d5e4fc4b01961ed7f9b2818566694d300a4c",
+    "largeur": 764,
+    "hauteur": 1080
+  },
+  "projection": "EPSG:3857",
+  "methode": "auto",
+  "affine": [
+    6.271085,
+    0.005519,
+    247268.950487,
+    0.008526,
+    -6.254172,
+    6250796.024519
+  ],
+  "points": [],
+  "date": "2026-12-09",
+  "commune": "92012",
+  "recouvrement": 0.9586,
+  "contour": "france-geojson (contour simplifié, 25 sommets)",
+  "controle": {
+    "m_par_pixel": 4.122,
+    "rapport_axes": 1.0027,
+    "rotation_deg": 0.08,
+    "cisaillement_deg": -0.03,
+    "coins": [
+      [
+        2.2212548,
+        48.8579693
+      ],
+      [
+        2.264294,
+        48.8580078
+      ],
+      [
+        2.2643476,
+        48.818071
+      ],
+      [
+        2.2213083,
+        48.8180324
+      ]
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "commune": "92012",
+  "ville": "Boulogne-Billancourt",
+  "niveaux": ["maternelle"],
+  "rentree": 2024,
+  "titre": "Sectorisation scolaire maternelle, rentrée 2024",
+  "source": "Ville de Boulogne-Billancourt",
+  "page": "https://www.boulognebillancourt.com/a-tout-age/enfance-et-jeunesse/etablissements-scolaires/les-etablissements-publics/les-ecoles-maternelles",
+  "fichier_publie": "Sectorisation_écoles_Maternelles_rentrée_2024.jpg",
+  "recupere_le": "2026-12-09",
+  "image": "plan.jpg",
+  "remarques": "Plan exporté d'un SIG sur fond Esri (Web Mercator, nord en haut). Deux écoles primaires (Robert Doisneau, Sciences et Biodiversité) et le Primaire du Numérique figurent sur le plan maternelle."
+}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Calage d'un plan de secteurs</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <style>
+    @font-face { font-family: "Roboto"; font-weight: 100 900; src: url("../../site/polices/roboto-latin-wght-normal.woff2") format("woff2-variations"); }
+    :root { --encre: #1e2f6b; --encre-douce: #56648f; --papier: #fbfcfe; --trait: #c9cede; --erreur: #d2453a; --ok: #2f7d4f; --attente: #e8590c; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { font: 14px/1.4 Roboto, system-ui, sans-serif; color: var(--encre); background: var(--papier); display: grid; grid-template-rows: auto 1fr auto; }
+    header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem .75rem; border-bottom: 1px solid var(--trait); }
+    header h1 { font-size: 1rem; margin: 0 1rem 0 0; }
+    label.bouton, button { font: inherit; color: var(--encre); background: #fff; border: 1px solid var(--trait); border-radius: 6px; padding: .3rem .6rem; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    label.bouton input { display: none; }
+    #vues { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+    #vue-image { position: relative; overflow: hidden; background: #eef0f6; cursor: crosshair; border-right: 1px solid var(--trait); }
+    #vue-image canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #carte { min-height: 0; }
+    .aide { position: absolute; left: .5rem; top: .5rem; background: #fffd; padding: .2rem .5rem; border-radius: 4px; font-size: 12px; color: var(--encre-douce); pointer-events: none; }
+    footer { border-top: 1px solid var(--trait); padding: .4rem .75rem; max-height: 32vh; overflow: auto; }
+    #etat { margin: 0 0 .3rem; }
+    #etat.attente { color: var(--attente); font-weight: 600; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: .15rem .5rem; border-bottom: 1px solid #eceef5; }
+    td input { font: inherit; width: 12rem; border: 1px solid var(--trait); border-radius: 4px; padding: 0 .3rem; }
+    .loin { color: var(--erreur); font-weight: 600; }
+    #controle { color: var(--encre-douce); margin: .3rem 0 0; }
+    .opacite { display: flex; gap: .3rem; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Calage d'un plan de secteurs</h1>
+    <label class="bouton">Ouvrir l'image du plan <input type="file" id="fichier-image" accept="image/*"></label>
+    <label class="bouton">Reprendre un calage (.json) <input type="file" id="fichier-calage" accept=".json,application/json"></label>
+    <label>Code INSEE <input id="commune" size="6" placeholder="92012"></label>
+    <button id="voir-commune" type="button">Voir la commune</button>
+    <span class="opacite"><label for="opacite">Plan sur la carte</label><input id="opacite" type="range" min="0" max="1" step="0.05" value="0.6"></span>
+    <button id="exporter" type="button" disabled>Enregistrer calage.json</button>
+  </header>
+  <div id="vues">
+    <div id="vue-image"><canvas id="toile"></canvas><div class="aide">Molette : zoom · glisser : déplacer · clic : point</div></div>
+    <div id="carte"></div>
+  </div>
+  <footer>
+    <p id="etat">Ouvrez l'image du plan.</p>
+    <table>
+      <thead><tr><th>#</th><th>Repère</th><th>Pixel (col, lig)</th><th>Lon, lat</th><th>Écart</th><th></th></tr></thead>
+      <tbody id="points"></tbody>
+    </table>
+    <p id="controle"></p>
+  </footer>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="calage.js"></script>
+</body>
+</html>

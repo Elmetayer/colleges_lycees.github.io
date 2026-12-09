@@ -1,0 +1,45 @@
+name: Outils des plans image
+
+# Teste les outils d'import des plans de secteurs publiés en image (outils/plans/) et les plans
+# rangés dans plans/. Indépendant de la publication de la carte.
+on:
+  pull_request:
+    paths: ["outils/plans/**", "plans/**", "tests/verifier_plans.py", ".github/workflows/outils-plans.yml"]
+  push:
+    branches: [main]
+    paths: ["outils/plans/**", "plans/**", "tests/verifier_plans.py", ".github/workflows/outils-plans.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: outils/plans/requirements.txt
+
+      - name: Installer les dépendances
+        run: |
+          pip install -r outils/plans/requirements.txt playwright
+          python -m playwright install --with-deps chromium
+
+      # --reseau : refait le calage automatique de chaque plan avec le contour de geo.api.gouv.fr
+      # et le compare au calage rangé ; --navigateur : teste la page de calage dans Chromium.
+      - name: Vérifier les outils et les plans
+        run: python tests/verifier_plans.py --reseau --navigateur --sortie plans-refaits
+
+      - name: Garder les calages refaits et leurs aperçus
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: plans-refaits
+          path: plans-refaits
+          if-no-files-found: ignore
