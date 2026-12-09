@@ -54,7 +54,15 @@ REGLAGES = {
     "germe_min": 0.0005,     # part de la commune qu'un cœur d'aplat doit couvrir pour faire germer une zone
     "fusion_voisins": 9.0,   # deux zones voisines de teinte plus proche que ça (ΔE, L* atténué) n'en font qu'une
     "surface_min": 0.008,    # part de la commune sous laquelle un morceau n'est pas une zone (étiquette…)
-    "simplification_px": 1.2,
+    "simplification_px": 2.0,
+    "picto_clarte_max": 50.0,   # pictogrammes des écoles : taches sombres (L* sous ce seuil)…
+    "picto_chaud_min": 8.0,     # … de teinte chaude (a* et b* au-dessus de ce seuil)
+    "picto_min_px": 15,         # surface minimale d'un pictogramme
+    "picto_fusion_px": 15,      # deux taches plus proches que ça = un seul pictogramme
+    "picto_rayon_px": 12,       # disque retiré des aplats autour d'un pictogramme
+    "etiquette_distance_px": 90,  # une étiquette touche un disque de ce rayon autour d'un pictogramme
+    "etiquette_teinte_de": 6.0,   # écart (ΔE, L* atténué) à la teinte apprise des étiquettes
+    "redressement_px": 6,       # rayon du filtre majoritaire qui redresse les limites
 }
 
 
@@ -83,17 +91,101 @@ def masque_commune(cal, contour, largeur, hauteur):
     return calage.rasteriser(anneaux, largeur, hauteur)
 
 
-def segmenter(img, commune, r=REGLAGES):
-    """Étiquettes par pixel (0 = hors commune, 1..n = zones) et description des zones.
+def detecter_pictogrammes(lab, commune, r=REGLAGES):
+    """Pictogrammes des écoles : petites taches sombres de teinte chaude (marron, rouge, orange), que ni
+    les rues (grises) ni les aplats (clairs) n'ont. Renvoie leurs centres (col, lig) dans la commune ;
+    deux taches très proches (pictogramme coupé par un trait) n'en font qu'un."""
+    L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
+    tache = (L < r["picto_clarte_max"]) & (a > r["picto_chaud_min"]) & (b > r["picto_chaud_min"])
+    cc, n = ndimage.label(tache)
+    if n == 0:
+        return []
+    tailles = ndimage.sum(tache, cc, range(1, n + 1))
+    centres = ndimage.center_of_mass(tache, cc, range(1, n + 1))
+    pts = []
+    for t, (lig, col) in sorted(zip(tailles, centres), reverse=True):
+        if t < r["picto_min_px"] or not commune[int(round(lig)), int(round(col))]:
+            continue
+        if all(np.hypot(col - c, lig - l) > r["picto_fusion_px"] for c, l in pts):
+            pts.append((float(col), float(lig)))
+    return sorted(pts, key=lambda p: (p[1], p[0]))
+
+
+def masque_etiquettes(lab, pictos, r=REGLAGES):
+    """Étiquettes des écoles : encadrés clairs, opaques, posés au même endroit par rapport à chaque
+    pictogramme. On les retire des aplats (avec les pictogrammes) pour qu'ils ne fassent ni fausse zone
+    ni décrochement dans les limites.
+
+    1re passe : encadrés jaunâtres bien isolés (taille et remplissage d'un encadré) à côté d'un
+    pictogramme. On en apprend la teinte, la taille et la position par rapport au pictogramme.
+    2e passe : pour les autres pictogrammes (encadré collé à une zone de teinte proche, donc non isolé),
+    on retire, dans le rectangle appris, les pixels de la teinte des étiquettes et le texte. Dans une zone
+    de la même teinte, cela ne change rien : le remplissage redonne à ces pixels la couleur de la zone.
+    """
+    L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
+    masque = np.zeros(L.shape, bool)
+    if not pictos:
+        return masque
+    yy, xx = np.mgrid[:L.shape[0], :L.shape[1]]
+    for col, lig in pictos:
+        masque |= np.hypot(yy - lig, xx - col) < r["picto_rayon_px"]   # pictogramme et son disque blanc
+    jaune = (L > 88) & (b > 6) & (b < 40) & (a > -12) & (a < 4)
+    jaune = ndimage.binary_fill_holes(ndimage.binary_closing(jaune, structure=np.ones((3, 3)), iterations=2))
+    cc, _ = ndimage.label(jaune)
+    trouvees = []                                  # (pictogramme, tranche, masque, décalage)
+    for i, sl in enumerate(ndimage.find_objects(cc), 1):
+        if sl is None:
+            continue
+        m = cc[sl] == i
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if not (150 <= m.sum() <= 4000 and w <= 150 and h <= 60 and m.sum() / (w * h) >= 0.5):
+            continue
+        k = min(range(len(pictos)), key=lambda k: abs(pictos[k][0] - sl[1].start) + abs(pictos[k][1] - sl[0].stop))
+        dx, dy = sl[1].start - pictos[k][0], sl[0].stop - pictos[k][1]   # coin bas-gauche / pictogramme
+        if abs(dx) > r["etiquette_distance_px"] / 2 or abs(dy) > r["etiquette_distance_px"] / 2:
+            continue
+        trouvees.append((k, sl, m, dx, dy))
+    if len(trouvees) >= 2:
+        # Garder les encadrés posés de la même façon (position médiane à 15 px près) : écarte les faux.
+        mdx, mdy = np.median([t[3] for t in trouvees]), np.median([t[4] for t in trouvees])
+        trouvees = [t for t in trouvees if abs(t[3] - mdx) <= 15 and abs(t[4] - mdy) <= 15]
+    for k, sl, m, _, _ in trouvees:
+        masque[sl] |= ndimage.binary_dilation(m, iterations=2)
+    if len(trouvees) < 2:
+        return masque
+    poids = np.array([0.5, 1.0, 1.0])
+    teinte = np.median(np.concatenate([lab[sl][m] for _, sl, m, _, _ in trouvees]), axis=0)
+    mdx = int(np.median([t[3] for t in trouvees]))
+    mdy = int(np.median([t[4] for t in trouvees]))
+    lmax = max(sl[1].stop - sl[1].start for _, sl, _, _, _ in trouvees)
+    hmax = max(sl[0].stop - sl[0].start for _, sl, _, _, _ in trouvees)
+    proche = (np.linalg.norm((lab - teinte) * poids, axis=-1) < r["etiquette_teinte_de"]) | (L < 45)
+    deja = {t[0] for t in trouvees}
+    for k, (col, lig) in enumerate(pictos):
+        if k in deja:
+            continue
+        x0, y1 = int(col) + mdx - 4, int(lig) + mdy + 4
+        x1, y0 = x0 + lmax + 8, y1 - hmax - 8
+        y0, x0 = max(y0, 0), max(x0, 0)
+        masque[y0:y1, x0:x1] |= proche[y0:y1, x0:x1]
+    return masque
+
+
+def segmenter(img, commune, r=REGLAGES, pictos=None):
+    """Étiquettes par pixel (0 = hors commune, 1..n = zones), description des zones, pictogrammes.
 
     Plutôt que de classer les couleurs sur tout le plan (deux secteurs de teintes voisines se
     confondent alors, et un même secteur posé sur un parc se coupe en deux), on cherche les
-    limites : là où la couleur des aplats change d'un coup.
+    limites : là où la couleur des aplats change d'un coup. Puis on applique les règles des
+    secteurs scolaires : chaque zone a au moins une école, et les limites sont plutôt droites.
     """
     rgb = np.asarray(img.convert("RGB"), float) / 255
     lab = calage.rgb_vers_lab(rgb)
+    if pictos is None:
+        pictos = detecter_pictogrammes(lab, commune, r)
     chroma = np.hypot(lab[..., 1], lab[..., 2])
     aplat = commune & (lab[..., 0] > r["clarte_min"]) & (chroma > r["saturation_min"])
+    aplat &= ~masque_etiquettes(lab, pictos, r)
     aplat = ndimage.binary_erosion(aplat)          # retire le liseré anticrénelé des traits
     # 1. Plan « nettoyé » : rues, traits, étiquettes et pictogrammes prennent la couleur de l'aplat le plus
     #    proche, puis un filtre médian efface le bruit de compression. Il ne reste que des champs de couleur.
@@ -102,8 +194,10 @@ def segmenter(img, commune, r=REGLAGES):
     net = np.stack([ndimage.median_filter(net[..., i], r["mediane_px"]) for i in range(3)], -1)
     # 2. Limites : saut de couleur (gradient de Sobel ; L* compte moins que la teinte, car un même aplat
     #    est plus ou moins clair selon le fond dessous).
-    c = net * np.array([0.5, 1.0, 1.0])
+    poids = np.array([0.5, 1.0, 1.0])
+    c = net * poids
     gradient = np.sqrt(sum(ndimage.sobel(c[..., i], 0) ** 2 + ndimage.sobel(c[..., i], 1) ** 2 for i in range(3))) / 8
+    relief = np.clip(gradient * 10, 0, 65535).astype(np.uint16)
     # 3. Partage des eaux : des germes au cœur des champs de couleur unie (gradient faible, assez grands)
     #    s'étendent jusqu'aux lignes de plus fort gradient, qui deviennent les limites. Contrairement à un
     #    simple seuil, une limite peu marquée par endroits ne laisse pas deux zones se rejoindre.
@@ -113,28 +207,172 @@ def segmenter(img, commune, r=REGLAGES):
     garder = np.zeros(n + 1, bool)
     garder[1:] = tailles >= r["germe_min"] * commune.sum()
     germes = np.where(garder[germes], germes, 0)
-    germes[~commune] = n + 1                       # le dehors est un germe à part, retiré ensuite
-    relief = np.clip(gradient * 10, 0, 65535).astype(np.uint16)
-    etiq = ndimage.watershed_ift(relief, germes.astype(np.int32))
-    etiq = np.where(commune & (etiq != n + 1), etiq, 0)
-    etiq = remplir(etiq, commune)
+    etiq = partage(relief, germes, commune)
     # 4. Deux zones voisines de teinte presque égale (bord d'un parc sous l'aplat) n'en font qu'une.
-    poids = np.array([0.5, 1.0, 1.0])
     moyennes = {i: np.median(net[(etiq == i)] * poids, axis=0) for i in np.unique(etiq) if i}
     etiq = fusionner_voisins(etiq, moyennes, r["fusion_voisins"])
     couleurs = {i: np.median(net[etiq == i] * poids, axis=0) for i in np.unique(etiq) if i}
     etiq = absorber_petits_zones(etiq, couleurs, r["surface_min"] * commune.sum())
+    # 5. Règles des secteurs : pas de zone sans école ; une zone à plusieurs écoles est recoupée s'il y a
+    #    une vraie limite de couleur entre elles (sinon c'est un secteur commun, signalé).
+    a_verifier = []
+    ecole_de = {}                                 # pictogramme → zone, quand il n'est pas dans sa zone
+    if pictos:
+        couleurs = {i: np.median(net[etiq == i] * poids, axis=0) for i in np.unique(etiq) if i}
+        ecole_de = confier_ecoles(etiq, pictos)
+        etiq, ecole_de = absorber_sans_ecole(etiq, couleurs, pictos, ecole_de)
+        etiq, a_verifier = recouper_multi_ecoles(etiq, relief, net * poids, pictos, ecole_de, commune, r)
+    # 6. Limites plus droites : un filtre majoritaire efface les décrochements étroits (étiquette, trait),
+    #    sans faire disparaître une zone.
+    ecoles_de_zone = {}
+    for k in range(len(pictos)):
+        ecoles_de_zone.setdefault(zone_de(etiq, pictos, ecole_de, k), []).append(k)
+    etiq = redresser(etiq, commune, r["redressement_px"])
+    etiq = d_un_seul_tenant(etiq, commune, pictos, ecoles_de_zone)
     zones = []
     finales = np.zeros_like(etiq)
     for i in [i for i in np.unique(etiq) if i]:
         m = etiq == i
-        zones.append({"id": len(zones) + 1, "lab": np.median(net[m], axis=0), "pixels": int(m.sum())})
+        ecoles = ecoles_de_zone.get(int(i), [])
+        zones.append({"id": len(zones) + 1, "lab": np.median(net[m], axis=0), "pixels": int(m.sum()),
+                      "pictogrammes": ecoles, "a_verifier": i in a_verifier})
         finales[m] = len(zones)
     if not zones:
         raise ValueError("aucune zone trouvée : réglages à revoir")
     for z in zones:
         z["couleur"] = lab_vers_hex(z["lab"])
-    return finales, zones
+    return finales, zones, pictos
+
+
+def partage(relief, germes, commune):
+    """Partage des eaux depuis des germes (0 = rien), limité à la commune ; tout pixel de la commune reçoit
+    l'étiquette d'un germe."""
+    dehors = int(germes.max()) + 1
+    g = germes.astype(np.int32).copy()
+    g[~commune] = dehors
+    etiq = ndimage.watershed_ift(relief, g)
+    etiq = np.where(commune & (etiq != dehors), etiq, 0)
+    return remplir(etiq, commune)
+
+
+def zone_de(etiq, pictos, ecole_de, k):
+    """Zone de l'école k : celle qu'on lui a confiée, sinon celle où tombe son pictogramme."""
+    if k in ecole_de:
+        return ecole_de[k]
+    col, lig = pictos[k]
+    return int(etiq[int(round(lig)), int(round(col))])
+
+
+def confier_ecoles(etiq, pictos):
+    """Une zone sans pictogramme, voisine d'une zone qui en a plusieurs, reçoit l'école de cette zone dont
+    le pictogramme est le plus près d'elle : le pictogramme est souvent posé au bord de son secteur, voire
+    de l'autre côté de la limite (Primaire du Numérique à Boulogne)."""
+    ecole_de = {}
+    while True:
+        zones = {k: zone_de(etiq, pictos, ecole_de, k) for k in range(len(pictos))}
+        par_zone = {}
+        for k, z in zones.items():
+            par_zone.setdefault(z, []).append(k)
+        sans = [i for i in np.unique(etiq) if i and i not in par_zone]
+        choix = None
+        for i in sans:
+            voisins = {b if a == i else a for (a, b) in voisinages(etiq) if i in (a, b)}
+            multi = [k for v in voisins for k in par_zone.get(v, []) if len(par_zone[v]) >= 2]
+            if not multi:
+                continue
+            dist = ndimage.distance_transform_edt(etiq != i)
+            k = min(multi, key=lambda k: dist[int(round(pictos[k][1])), int(round(pictos[k][0]))])
+            d = dist[int(round(pictos[k][1])), int(round(pictos[k][0]))]
+            if choix is None or d < choix[0]:
+                choix = (d, k, int(i))
+        if choix is None:
+            return ecole_de
+        ecole_de[choix[1]] = choix[2]
+
+
+def absorber_sans_ecole(etiq, couleurs, pictos, ecole_de):
+    """Une zone sans école rejoint un voisin (parmi ceux qui la bordent assez, le plus proche en teinte).
+    On traite les plus petites d'abord."""
+    while True:
+        ids, tailles = np.unique(etiq[etiq > 0], return_counts=True)
+        ecoles = {zone_de(etiq, pictos, ecole_de, k) for k in range(len(pictos))}
+        sans = sorted((t, i) for i, t in zip(ids, tailles) if i not in ecoles)
+        if not sans or len(ids) == 1:
+            return etiq, ecole_de
+        _, i = sans[0]
+        long = {(b if a == i else a): n for (a, b), n in voisinages(etiq).items() if i in (a, b)}
+        if not long:
+            return etiq, ecole_de
+        bord_max = max(long.values())
+        cible = min((v for v, n in long.items() if n >= 0.2 * bord_max),
+                    key=lambda v: np.linalg.norm(couleurs[v] - couleurs[i]))
+        etiq = np.where(etiq == i, cible, etiq)
+
+
+def recouper_multi_ecoles(etiq, relief, couleur, pictos, ecole_de, commune, r):
+    """Zone de plusieurs écoles : partage des eaux limité à la zone, un germe par école. La coupe n'est
+    gardée que si les deux côtés ont des teintes nettement différentes (au moins `fusion_voisins`,
+    comme entre deux secteurs voisins) ; sinon la zone est un secteur commun, signalé à vérifier."""
+    a_verifier = []
+    suivant = int(etiq.max()) + 1
+    yy, xx = np.ogrid[:etiq.shape[0], :etiq.shape[1]]
+    for i in [i for i in np.unique(etiq) if i]:
+        zone = etiq == i
+        dedans = [k for k in range(len(pictos)) if zone_de(etiq, pictos, ecole_de, k) == i]
+        if len(dedans) < 2:
+            continue
+        germes = np.zeros(etiq.shape, np.int32)
+        for n, k in enumerate(dedans, 1):
+            c, l = pictos[k]
+            germes[(np.hypot(yy - l, xx - c) <= r["picto_rayon_px"]) & zone] = n
+        parts = partage(relief, germes, zone)
+        teintes = [np.median(couleur[parts == n], axis=0) for n in range(1, len(dedans) + 1) if (parts == n).any()]
+        ecart = min((np.linalg.norm(a - b) for x, a in enumerate(teintes) for b in teintes[x + 1:]), default=0)
+        if len(teintes) == len(dedans) and ecart >= r["fusion_voisins"]:
+            for n in range(2, len(dedans) + 1):
+                etiq = np.where(parts == n, suivant, etiq)
+                suivant += 1
+        else:
+            a_verifier.append(i)
+    return etiq, a_verifier
+
+
+def d_un_seul_tenant(etiq, commune, pictos, ecoles_de_zone):
+    """Chaque zone garde un seul morceau : celui de ses écoles (sinon le plus grand). Les îlots détachés
+    (laissés par le filtre majoritaire ou une étiquette) reviennent à la zone qui les entoure."""
+    sortie = etiq.copy()
+    for i in [i for i in np.unique(etiq) if i]:
+        cc, n = ndimage.label(etiq == i)
+        if n <= 1:
+            continue
+        garder = set()
+        for k in ecoles_de_zone.get(int(i), []):
+            c, l = pictos[k]
+            v = cc[int(round(l)), int(round(c))]
+            if v:
+                garder.add(int(v))
+        if not garder:
+            garder = {1 + int(np.argmax(ndimage.sum(etiq == i, cc, range(1, n + 1))))}
+        sortie[(cc > 0) & ~np.isin(cc, list(garder))] = 0
+    return remplir(sortie, commune)
+
+
+def redresser(etiq, commune, rayon):
+    """Filtre majoritaire (disque de `rayon` pixels), répété : les décrochements plus étroits que le disque
+    disparaissent ; une zone que le filtre ferait disparaître garde ses pixels."""
+    if rayon <= 0:
+        return etiq
+    ids = [i for i in np.unique(etiq) if i]
+    y, x = np.ogrid[-rayon:rayon + 1, -rayon:rayon + 1]
+    disque = (x * x + y * y <= rayon * rayon).astype(np.float32)
+    for _ in range(2):
+        votes = np.stack([ndimage.convolve((etiq == i).astype(np.float32), disque, mode="constant") for i in ids])
+        nouveau = np.where(commune, np.array(ids)[votes.argmax(0)], 0)
+        for i in ids:
+            if not (nouveau == i).any():
+                nouveau = np.where(etiq == i, i, nouveau)
+        etiq = nouveau
+    return etiq
 
 
 def remplir(etiq, commune):
@@ -252,7 +490,9 @@ def vectoriser(etiquettes, zones, cal, contour, r=REGLAGES):
     for z, p in zip(zones, merc):
         _, lat = calage.depuis_mercator(*p.centroid.coords[0])
         k = calage.facteur_echelle(float(lat))
-        sortie.append((z, transform(vers_lonlat, p), p.area * k * k))
+        # L'arrondi des coordonnées (6 décimales) peut rendre un polygone invalide : on le répare.
+        ll = _polygones(shapely.make_valid(transform(vers_lonlat, p)))
+        sortie.append((z, ll, p.area * k * k))
     return sortie
 
 
@@ -285,24 +525,28 @@ def controles(sortie, commune_m2):
     }
 
 
-def ecrire(dossier, sortie, cal, controle, contour_nom):
+def ecrire(dossier, sortie, cal, controle, contour_nom, pictos=(), origine="détectés"):
     feats = []
     for z, g, s in sortie:
         c = g.representative_point()
         col, lig = calage.lonlat_vers_pixel(cal["affine"], c.x, c.y)
         feats.append({"type": "Feature", "geometry": mapping(g), "properties": {
             "zone": z["id"], "couleur": z["couleur"], "surface_m2": round(s),
-            "point_px": [round(float(col)), round(float(lig))]}})
+            "point_px": [round(float(col)), round(float(lig))],
+            "pictogrammes": z["pictogrammes"], "a_verifier": z["a_verifier"]}})
     fc = {"type": "FeatureCollection", "format": FORMAT, "etape": "zones",
           "date": datetime.date.today().isoformat(), "image_sha256": cal["image"]["sha256"],
-          "contour": contour_nom, "reglages": REGLAGES, "controle": controle, "features": feats}
+          "contour": contour_nom, "reglages": REGLAGES, "controle": controle,
+          "pictogrammes": {"origine": origine, "px": [[round(c, 1), round(l, 1)] for c, l in pictos]},
+          "features": feats}
     chemin = Path(dossier) / "zones.geojson"
     chemin.write_text(json.dumps(fc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     return chemin
 
 
-def apercu(img, etiquettes, sortie, cal, chemin):
-    """Plan éclairci, limites des zones en noir, numéro de chaque zone."""
+def apercu(img, etiquettes, sortie, cal, chemin, pictos=()):
+    """Plan éclairci, limites des zones en noir, numéro de chaque zone (cadre rouge : à vérifier),
+    pictogrammes des écoles repérés en bleu."""
     base = Image.blend(img.convert("RGB"), Image.new("RGB", img.size, (255, 255, 255)), 0.45)
     d = ImageDraw.Draw(base)
     for z, g, _ in sortie:
@@ -315,8 +559,11 @@ def apercu(img, etiquettes, sortie, cal, chemin):
         c = g.representative_point()
         col, lig = calage.lonlat_vers_pixel(cal["affine"], c.x, c.y)
         t = str(z["id"])
-        d.rectangle([col - 9, lig - 8, col + 9, lig + 8], fill=z["couleur"], outline=(20, 20, 20))
+        d.rectangle([col - 9, lig - 8, col + 9, lig + 8], fill=z["couleur"],
+                    outline=(210, 40, 40) if z["a_verifier"] else (20, 20, 20), width=2 if z["a_verifier"] else 1)
         d.text((col - 3.5 * len(t), lig - 6), t, fill=(0, 0, 0))
+    for col, lig in pictos:
+        d.ellipse([col - 11, lig - 11, col + 11, lig + 11], outline=(30, 70, 220), width=2)
     base.save(chemin)
 
 
@@ -337,7 +584,8 @@ def main(argv=None):
     img = Image.open(image)
     contour = calage.charger_contour(meta["commune"], args.contour)
     commune = masque_commune(cal, contour, img.width, img.height)
-    etiquettes, zones = segmenter(img, commune)
+    imposes = meta.get("pictogrammes")           # pictogrammes corrigés à la main : [[col, lig], …]
+    etiquettes, zones, pictos = segmenter(img, commune, pictos=[tuple(p) for p in imposes] if imposes else None)
     sortie = vectoriser(etiquettes, zones, cal, contour)
     geom = shape(contour["geometry"])
     lat = geom.centroid.y
@@ -345,12 +593,15 @@ def main(argv=None):
     commune_m2 = transform(lambda x, y, z=None: calage.vers_mercator(x, y), geom).area * k * k
     ctrl = controles(sortie, commune_m2)
     contour_nom = Path(args.contour).name if args.contour else "geo.api.gouv.fr"
-    print(ecrire(dossier, sortie, cal, ctrl, contour_nom))
+    ctrl["pictogrammes"] = len(pictos)
+    ctrl["a_verifier"] = sum(1 for z, _, _ in sortie if z["a_verifier"])
+    print(ecrire(dossier, sortie, cal, ctrl, contour_nom, pictos, "plan.json" if imposes else "détectés"))
     print(json.dumps(ctrl, ensure_ascii=False))
     for z, _, s in sortie:
-        print(f"  zone {z['id']:2d}  {z['couleur']}  {s / 1e4:6.1f} ha")
+        print(f"  zone {z['id']:2d}  {z['couleur']}  {s / 1e4:6.1f} ha  écoles {len(z['pictogrammes'])}"
+              + ("  à vérifier (plusieurs écoles sans limite visible)" if z["a_verifier"] else ""))
     if args.apercu:
-        apercu(img, etiquettes, sortie, cal, args.apercu)
+        apercu(img, etiquettes, sortie, cal, args.apercu, pictos)
     return 0
 
 
