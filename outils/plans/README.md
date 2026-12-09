@@ -6,7 +6,8 @@ quatre étapes :
 
 1. **Calage** (géoréférencement) : relier les pixels du plan aux coordonnées.
 2. **Zones** : segmentation des aplats de couleur et vectorisation en polygones.
-3. Rattachement des zones aux écoles de l'annuaire et validation. *(à venir)*
+3. **Validation** : rattachement des zones aux écoles de l'annuaire, vérification et
+   ajustement manuel du découpage, secteurs validés.
 4. Intégration au site comme les autres villes. *(à venir)*
 
 Ces outils se lancent à la main, une fois par plan. Le build de la carte ne traite
@@ -20,6 +21,11 @@ plans/<code INSEE>-<ville>/<niveau>-<rentrée>/
   plan.json      d'où vient le plan : ville, niveaux, rentrée, page, date de récupération
   calage.json    le calage (étape 1)
   zones.geojson  les zones tracées (étape 2), pas encore rattachées aux écoles
+  zones.png      les mêmes zones en image (un numéro de zone par pixel du plan)
+  ecoles.json    les écoles publiques de la commune et du niveau (annuaire, étape 3)
+  validation.json  l'école et le statut de chaque zone (proposés, puis validés)
+  zones-corrigees.png  les zones après ajustement manuel (étape 3)
+  secteurs.geojson     les secteurs validés, lus par le site (étape 4)
 ```
 
 ## Étape 1 : caler le plan
@@ -124,6 +130,51 @@ pictogramme, par exemple) n'est pas retirée ; deux secteurs voisins de même co
 ne sont séparés que s'ils ont chacun leur école et une différence de teinte. Un
 ajustement manuel du découpage viendra avec la validation (étape 3).
 
+## Étape 3 : rattacher, vérifier, ajuster, valider
+
+```
+python outils/plans/rattacher.py ecoles   plans/…   # écoles de la commune → ecoles.json (réseau)
+python outils/plans/rattacher.py proposer plans/…   # pictogrammes ↔ écoles → validation.json
+```
+
+`ecoles` lit dans l'annuaire de l'éducation les écoles publiques ouvertes de la commune
+et du niveau du plan (maternelles et primaires pour un plan maternelle). `proposer`
+apparie chaque pictogramme à une école, au plus près (appariement global de distance
+minimale, 400 m au plus) : chaque zone reçoit les écoles de ses pictogrammes. À
+Boulogne, les 16 pictogrammes trouvent leurs 16 écoles, à 13 à 133 m, et les noms
+concordent avec les étiquettes du plan.
+
+Puis, dépôt servi (`python -m http.server` à la racine), ouvrir
+<http://localhost:8000/outils/plans/validation.html?plan=plans/92012-boulogne-billancourt/maternelle-2024> :
+
+- le plan (avec les zones en couleur, à masquer) et la carte (zones superposées) ; les
+  écoles de l'annuaire en points bleus, en rouge celles qui n'ont pas de zone ;
+- à droite, chaque zone avec ses écoles : retirer (×), ajouter (liste, ● = école sans
+  zone ; une école n'a qu'un secteur), cocher « Validée » (refusé sans école) ;
+- outils d'ajustement du découpage, sur la zone choisie (clic sur le plan, la carte ou
+  la liste) :
+  - **Fusionner** : cliquer la zone à fondre dans la zone choisie ;
+  - **Recouper** : cliquer les points d'un trait qui traverse la zone, puis double-clic
+    ou Entrée ; chaque morceau devient une zone, les écoles suivent leur morceau ;
+  - **Pinceau** : glisser sur le plan pour donner des pixels à la zone choisie (déplacer
+    une limite, effacer un décrochement) ;
+  - **Annuler** (ou Ctrl+Z) ;
+- **Enregistrer** télécharge `zones-corrigees.png` et `validation.json`, à ranger dans
+  le dossier du plan.
+
+Les corrections portent sur l'image des zones : le pavage reste sans trou ni
+chevauchement. Enfin :
+
+```
+python outils/plans/secteurs.py plans/…
+```
+
+revectorise les zones (comme `zones.py`) et écrit `secteurs.geojson` : un polygone par
+secteur, avec les UAI et noms de ses écoles et son statut. Il refuse une zone sans école,
+une école dans deux zones ou une image des zones qui ne correspond pas au plan ; il
+signale les écoles sans secteur et les zones non validées (`complet` vaut vrai quand
+tout est validé).
+
 ## Format de calage.json
 
 | Clé | Contenu |
@@ -148,6 +199,8 @@ montre.
 `python tests/verifier_plans.py` (calculs, zones d'un plan fabriqué, fichiers des plans ;
 avec `--reseau`, calage et zones refaits avec le contour de geo.api.gouv.fr et comparés
 aux fichiers rangés) ;
-`python tests/verifier_plans.py --navigateur` ajoute un test de la page de calage
-dans Chromium (Playwright). Le workflow « Outils des plans image » les lance à
+`python tests/verifier_plans.py --navigateur` ajoute un test des pages de calage et de
+validation dans Chromium (Playwright) : recoupe de la zone à deux écoles, fusion annulée,
+pinceau, écoles, validation, enregistrement relu par `secteurs.py`. Avec `--reseau`, les
+écoles sont aussi relues dans l'annuaire et comparées à `ecoles.json`. Le workflow « Outils des plans image » les lance à
 chaque modification de `outils/plans/`, `plans/` ou du test.

@@ -1,0 +1,260 @@
+{
+ "format": 1,
+ "date": "2026-12-09",
+ "image_sha256": "0f80300991ace953f8200f150055d5e4fc4b01961ed7f9b2818566694d300a4c",
+ "etiquettes": "zones.png",
+ "pictogrammes": [
+  {
+   "px": [
+    159.7,
+    341.0
+   ],
+   "uai": "0922118C",
+   "distance_m": 13
+  },
+  {
+   "px": [
+    319.4,
+    405.4
+   ],
+   "uai": "0920492K",
+   "distance_m": 34
+  },
+  {
+   "px": [
+    452.6,
+    464.0
+   ],
+   "uai": "0920521S",
+   "distance_m": 18
+  },
+  {
+   "px": [
+    191.9,
+    502.5
+   ],
+   "uai": "0921256R",
+   "distance_m": 26
+  },
+  {
+   "px": [
+    385.7,
+    556.0
+   ],
+   "uai": "0921794A",
+   "distance_m": 34
+  },
+  {
+   "px": [
+    110.0,
+    593.1
+   ],
+   "uai": "0922838K",
+   "distance_m": 133
+  },
+  {
+   "px": [
+    539.6,
+    651.6
+   ],
+   "uai": "0920587N",
+   "distance_m": 54
+  },
+  {
+   "px": [
+    287.7,
+    683.8
+   ],
+   "uai": "0920464E",
+   "distance_m": 25
+  },
+  {
+   "px": [
+    639.4,
+    700.5
+   ],
+   "uai": "0922380M",
+   "distance_m": 28
+  },
+  {
+   "px": [
+    389.2,
+    715.6
+   ],
+   "uai": "0920553B",
+   "distance_m": 47
+  },
+  {
+   "px": [
+    268.6,
+    761.4
+   ],
+   "uai": "0921877R",
+   "distance_m": 94
+  },
+  {
+   "px": [
+    499.5,
+    763.1
+   ],
+   "uai": "0920551Z",
+   "distance_m": 13
+  },
+  {
+   "px": [
+    251.8,
+    829.3
+   ],
+   "uai": "0922666Y",
+   "distance_m": 86
+  },
+  {
+   "px": [
+    504.0,
+    842.2
+   ],
+   "uai": "0922046Z",
+   "distance_m": 14
+  },
+  {
+   "px": [
+    395.6,
+    843.1
+   ],
+   "uai": "0922784B",
+   "distance_m": 47
+  },
+  {
+   "px": [
+    340.6,
+    847.2
+   ],
+   "uai": "0922722J",
+   "distance_m": 44
+  }
+ ],
+ "zones": [
+  {
+   "zone": 1,
+   "uai": [
+    "0922118C"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 2,
+   "uai": [
+    "0920492K"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 3,
+   "uai": [
+    "0920521S"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 4,
+   "uai": [
+    "0921256R"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 5,
+   "uai": [
+    "0922838K"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 6,
+   "uai": [
+    "0921794A"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 7,
+   "uai": [
+    "0920464E"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 8,
+   "uai": [
+    "0920587N",
+    "0922380M"
+   ],
+   "statut": "propose",
+   "a_verifier": true
+  },
+  {
+   "zone": 9,
+   "uai": [
+    "0920553B"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 10,
+   "uai": [
+    "0920551Z"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 11,
+   "uai": [
+    "0921877R"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 12,
+   "uai": [
+    "0922046Z"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 13,
+   "uai": [
+    "0922666Y"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 14,
+   "uai": [
+    "0922722J"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  },
+  {
+   "zone": 15,
+   "uai": [
+    "0922784B"
+   ],
+   "statut": "propose",
+   "a_verifier": false
+  }
+ ],
+ "ecoles_sans_zone": []
+}
