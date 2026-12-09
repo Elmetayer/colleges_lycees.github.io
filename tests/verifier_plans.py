@@ -26,6 +26,7 @@ RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "outils" / "plans"))
 import calage  # noqa: E402
 import zones  # noqa: E402
+import rattacher  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -203,6 +204,8 @@ def test_plans(reseau=False, contour=None, sortie=None):
             verifier(not vides, f"{nom} : chaque zone a au moins une école{' (vides : ' + str(vides) + ')' if vides else ''}")
         if reseau and image.exists():
             refaire_zones(nom, dossier, z, contour, sortie)
+        if reseau:
+            relire_ecoles(nom, dossier, meta, sortie)
 
 
 def refaire_auto(nom, image, commune, cal, contour, sortie):
@@ -248,6 +251,24 @@ def refaire_zones(nom, dossier, rangees, contour, sortie):
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy(tmp / "zones.geojson", dest / "zones.geojson")
         shutil.copy(tmp / "zones.png", dest / "zones.png")
+
+
+def relire_ecoles(nom, dossier, meta, sortie):
+    """Relit les écoles dans l'annuaire et les compare à ecoles.json (une école ouverte ou fermée depuis
+    est signalée, sans échec : il faut alors refaire le rattachement)."""
+    ecoles = rattacher.lire_annuaire(meta["commune"], meta["niveaux"])
+    verifier(len(ecoles) >= 1, f"{nom} : {len(ecoles)} écoles dans l'annuaire")
+    if sortie:
+        dest = Path(sortie) / str(nom).replace("/", "_")
+        dest.mkdir(parents=True, exist_ok=True)
+        rattacher.ecrire_ecoles(dest, meta, ecoles)
+    print("        ecoles.json relu :", json.dumps(ecoles, ensure_ascii=False))
+    f = dossier / "ecoles.json"
+    if f.exists():
+        avant = {e["uai"] for e in json.loads(f.read_text(encoding="utf-8"))["ecoles"]}
+        apres = {e["uai"] for e in ecoles}
+        if avant != apres:
+            print(f"NOTE    {nom} : l'annuaire a changé (en plus : {sorted(apres - avant)}, en moins : {sorted(avant - apres)})")
 
 
 # ------------------------------------------------------------------ page de calage
