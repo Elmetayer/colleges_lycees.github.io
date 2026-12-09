@@ -1,0 +1,5 @@
+# Outils des plans image (lancés à la main, pas au build de la carte)
+numpy>=1.26
+pillow>=10.0
+scipy>=1.11
+requests>=2.32
