@@ -84,26 +84,45 @@ L'aperçu montre le plan éclairci, les limites trouvées et le numéro de chaqu
 Méthode :
 
 1. on garde les pixels de la commune (contour de geo.api.gouv.fr, calé sur l'image) ;
-2. on « nettoie » le plan : rues, traits, étiquettes et pictogrammes prennent la
+2. on repère les **pictogrammes des écoles** (petites taches sombres de teinte chaude)
+   et leurs **étiquettes** (encadrés clairs : on apprend leur teinte, leur taille et leur
+   position par rapport au pictogramme sur celles qui sont bien isolées, puis on retrouve
+   les autres au même endroit). Pictogrammes et étiquettes sont retirés des aplats, pour
+   ne faire ni fausse zone ni décrochement dans les limites ;
+3. on « nettoie » le plan : rues, traits, étiquettes et pictogrammes prennent la
    couleur de l'aplat le plus proche, puis un filtre médian efface le bruit de
    compression ;
-3. les limites sont les lignes où la couleur change d'un coup : des germes posés au
+4. les limites sont les lignes où la couleur change d'un coup : des germes posés au
    cœur des champs de couleur unie s'étendent jusqu'aux lignes de plus fort gradient
    (partage des eaux). Une limite peu marquée par endroits ne laisse donc pas deux
    zones se rejoindre ;
-4. deux morceaux voisins de teinte presque égale (aplat posé sur un parc ou coupé
+5. deux morceaux voisins de teinte presque égale (aplat posé sur un parc ou coupé
    par une rue) sont fusionnés ; les morceaux de moins de 0,8 % de la commune
-   (étiquettes) rejoignent le voisin qui les borde, de la teinte la plus proche ;
-5. les zones deviennent des polygones, simplifiés ensemble (les limites communes
+   rejoignent le voisin qui les borde, de la teinte la plus proche ;
+6. **règles des secteurs scolaires** :
+   - pas de zone sans école : une zone sans pictogramme, voisine d'une zone qui en a
+     plusieurs, reçoit l'école dont le pictogramme est le plus près d'elle (le
+     pictogramme est souvent posé au bord de son secteur) ; sinon elle rejoint un voisin ;
+   - une zone qui garde plusieurs écoles est recoupée (un germe par école) si les deux
+     côtés ont des teintes nettement différentes ; sinon c'est un secteur commun, marqué
+     `a_verifier` ;
+   - limites plutôt droites : un filtre majoritaire efface les décrochements étroits ;
+7. les zones deviennent des polygones, simplifiés ensemble (les limites communes
    restent communes), découpés au contour exact de la commune et convertis en lon/lat.
+
+Si des pictogrammes sont mal repérés, on peut les donner à la main dans `plan.json` :
+`"pictogrammes": [[col, lig], …]` (en pixels de l'image).
 
 On ne classe pas les couleurs sur tout le plan : deux secteurs de teintes voisines
 se confondraient, et un même secteur posé sur un parc se couperait en deux. Les
 réglages sont en tête de `zones.py` (`REGLAGES`) et recopiés dans `zones.geojson`.
+Chaque zone y porte la liste de ses pictogrammes (indices dans `pictogrammes.px`)
+et `a_verifier`.
 
-Limites connues : une étiquette posée à cheval sur une limite la déforme localement ;
-deux secteurs voisins de même couleur ne sont pas séparés ; un secteur coupé en deux
-morceaux éloignés donne deux zones. L'étape 3 (validation) permettra de corriger.
+Limites connues : une étiquette placée autrement que les autres (sous son
+pictogramme, par exemple) n'est pas retirée ; deux secteurs voisins de même couleur
+ne sont séparés que s'ils ont chacun leur école et une différence de teinte. Un
+ajustement manuel du découpage viendra avec la validation (étape 3).
 
 ## Format de calage.json
 

@@ -143,7 +143,8 @@ def test_zones_synthetique():
     from shapely.geometry import Polygon
     im, cal, contour, verites = plan_fabrique()
     commune = zones.masque_commune(cal, contour, im.width, im.height)
-    etiq, zs = zones.segmenter(im, commune)
+    etiq, zs, pictos = zones.segmenter(im, commune)
+    verifier(len(pictos) == 4, f"plan fabriqué : {len(pictos)} pictogrammes d'écoles repérés, 4 attendus")
     sortie = zones.vectoriser(etiq, zs, cal, contour)
     verifier(len(sortie) == 4, f"zones d'un plan fabriqué : {len(sortie)} trouvées, 4 attendues")
     for nom, coords in verites.items():
@@ -156,6 +157,10 @@ def test_zones_synthetique():
     c = zones.controles(sortie, commune_m2)
     verifier(abs(c["couverture"] - 1) < 0.005 and c["chevauchement"] < 1e-4 and c["invalides"] == 0,
              f"plan fabriqué : pavage sans trou ni chevauchement ({c})")
+    verifier(all(len(z["pictogrammes"]) == 1 for z in zs), "plan fabriqué : une école par zone")
+    # Règle « pas de zone sans école » : sans le pictogramme du secteur D, D rejoint un voisin.
+    etiq, zs, _ = zones.segmenter(im, commune, pictos=[p for p in pictos if not (p[0] > 210 and p[1] > 210)])
+    verifier(len(zs) == 3 and all(z["pictogrammes"] for z in zs), f"plan fabriqué : zone sans école rattachée à un voisin ({len(zs)} zones)")
 
 
 # ------------------------------------------------------------------ plans rangés
@@ -193,6 +198,9 @@ def test_plans(reseau=False, contour=None, sortie=None):
         verifier(len(z["features"]) == c.get("zones") and len(z["features"]) >= 2, f"{nom} : {len(z['features'])} zones")
         verifier(abs(c.get("couverture", 0) - 1) < 0.01 and c.get("chevauchement", 1) < 1e-4 and c.get("invalides", 1) == 0,
                  f"{nom} : zones sans trou ni chevauchement ({c})")
+        if z.get("pictogrammes", {}).get("px"):
+            vides = [f["properties"]["zone"] for f in z["features"] if not f["properties"].get("pictogrammes")]
+            verifier(not vides, f"{nom} : chaque zone a au moins une école{' (vides : ' + str(vides) + ')' if vides else ''}")
         if reseau and image.exists():
             refaire_zones(nom, dossier, z, contour, sortie)
 
