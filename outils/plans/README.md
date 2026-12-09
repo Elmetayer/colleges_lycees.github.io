@@ -4,8 +4,8 @@ Certaines villes ne publient leurs secteurs scolaires que sous forme d'image (pl
 JPEG ou PDF). Ces outils transforment un tel plan en secteurs géographiques, en
 quatre étapes :
 
-1. **Calage** (géoréférencement) : relier les pixels du plan aux coordonnées. *(ici)*
-2. Segmentation des aplats de couleur et vectorisation en polygones. *(à venir)*
+1. **Calage** (géoréférencement) : relier les pixels du plan aux coordonnées.
+2. **Zones** : segmentation des aplats de couleur et vectorisation en polygones.
 3. Rattachement des zones aux écoles de l'annuaire et validation. *(à venir)*
 4. Intégration au site comme les autres villes. *(à venir)*
 
@@ -19,6 +19,7 @@ plans/<code INSEE>-<ville>/<niveau>-<rentrée>/
   plan.jpg       l'image telle que publiée par la ville
   plan.json      d'où vient le plan : ville, niveaux, rentrée, page, date de récupération
   calage.json    le calage (étape 1)
+  zones.geojson  les zones tracées (étape 2), pas encore rattachées aux écoles
 ```
 
 ## Étape 1 : caler le plan
@@ -69,6 +70,41 @@ python outils/plans/calage.py apercu plans/…/calage.json plans/…/plan.jpg -o
 points, l'écart de chaque point (60 m au plus), et signale un calage déformé
 (échelles des deux axes différentes de plus de 5 %, cisaillement de plus de 3°).
 
+## Étape 2 : tracer les zones
+
+```
+python outils/plans/zones.py plans/92012-boulogne-billancourt/maternelle-2024 --apercu zones.png
+```
+
+Le script vérifie d'abord le calage, puis écrit `zones.geojson` dans le dossier du
+plan : des zones qui pavent toute la commune, sans trou ni chevauchement, chacune
+avec son numéro, sa couleur sur le plan, sa surface et un point intérieur en pixels.
+L'aperçu montre le plan éclairci, les limites trouvées et le numéro de chaque zone.
+
+Méthode :
+
+1. on garde les pixels de la commune (contour de geo.api.gouv.fr, calé sur l'image) ;
+2. on « nettoie » le plan : rues, traits, étiquettes et pictogrammes prennent la
+   couleur de l'aplat le plus proche, puis un filtre médian efface le bruit de
+   compression ;
+3. les limites sont les lignes où la couleur change d'un coup : des germes posés au
+   cœur des champs de couleur unie s'étendent jusqu'aux lignes de plus fort gradient
+   (partage des eaux). Une limite peu marquée par endroits ne laisse donc pas deux
+   zones se rejoindre ;
+4. deux morceaux voisins de teinte presque égale (aplat posé sur un parc ou coupé
+   par une rue) sont fusionnés ; les morceaux de moins de 0,8 % de la commune
+   (étiquettes) rejoignent le voisin qui les borde, de la teinte la plus proche ;
+5. les zones deviennent des polygones, simplifiés ensemble (les limites communes
+   restent communes), découpés au contour exact de la commune et convertis en lon/lat.
+
+On ne classe pas les couleurs sur tout le plan : deux secteurs de teintes voisines
+se confondraient, et un même secteur posé sur un parc se couperait en deux. Les
+réglages sont en tête de `zones.py` (`REGLAGES`) et recopiés dans `zones.geojson`.
+
+Limites connues : une étiquette posée à cheval sur une limite la déforme localement ;
+deux secteurs voisins de même couleur ne sont pas séparés ; un secteur coupé en deux
+morceaux éloignés donne deux zones. L'étape 3 (validation) permettra de corriger.
+
 ## Format de calage.json
 
 | Clé | Contenu |
@@ -90,7 +126,9 @@ montre.
 
 ## Tests
 
-`python tests/verifier_plans.py` (calculs et fichiers des plans) ;
+`python tests/verifier_plans.py` (calculs, zones d'un plan fabriqué, fichiers des plans ;
+avec `--reseau`, calage et zones refaits avec le contour de geo.api.gouv.fr et comparés
+aux fichiers rangés) ;
 `python tests/verifier_plans.py --navigateur` ajoute un test de la page de calage
 dans Chromium (Playwright). Le workflow « Outils des plans image » les lance à
 chaque modification de `outils/plans/`, `plans/` ou du test.

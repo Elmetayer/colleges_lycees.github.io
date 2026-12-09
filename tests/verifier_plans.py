@@ -25,6 +25,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "outils" / "plans"))
 import calage  # noqa: E402
+import zones  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -99,6 +100,64 @@ def test_masque_synthetique():
     verifier(iou > 0.95, f"masque des aplats sur un plan fabriqué (recouvrement {iou:.3f}), fond et fleuve exclus")
 
 
+def plan_fabrique():
+    """Plan fabriqué, calé et avec son contour : 4 secteurs pastel (deux de teintes voisines), rues
+    claires bordées de traits gris, étiquettes jaunes, un parc sous l'aplat d'un secteur, fond hors commune."""
+    from PIL import Image, ImageDraw
+    W = H = 420
+    im = Image.new("RGB", (W, H), (214, 230, 200))
+    d = ImageDraw.Draw(im)
+    secteurs = {  # couleurs proches de celles des vrais plans
+        "A": ((190, 192, 252), [(40, 40), (210, 40), (210, 210), (40, 210)]),
+        "B": ((251, 182, 239), [(210, 40), (380, 40), (380, 210), (210, 210)]),
+        "C": ((236, 210, 250), [(40, 210), (210, 210), (210, 380), (40, 380)]),   # voisine de B en teinte
+        "D": ((193, 252, 186), [(210, 210), (380, 210), (380, 380), (210, 380)]),
+    }
+    for couleur, poly in secteurs.values():
+        d.polygon(poly, fill=couleur)
+    # Parc sous l'aplat A : même teinte, un peu plus sombre et plus verte.
+    d.rectangle([60, 60, 140, 120], fill=(178, 190, 236))
+    # Rues : chaussée claire teintée, bordée de gris, en quadrillage (y compris sur les limites).
+    for x in range(40, 381, 34):
+        d.line([(x, 40), (x, 380)], fill=(95, 95, 95), width=6)
+        d.line([(x, 40), (x, 380)], fill=(245, 245, 245), width=3)
+    for y in range(40, 381, 34):
+        d.line([(40, y), (380, y)], fill=(95, 95, 95), width=6)
+        d.line([(40, y), (380, y)], fill=(245, 245, 245), width=3)
+    # Étiquettes jaunes avec du texte, et pictogrammes (à l'échelle des vrais plans : 0,4 % de la commune).
+    for x, y in ((70, 150), (250, 90), (90, 300), (300, 300)):
+        d.rectangle([x, y, x + 36, y + 13], fill=(255, 255, 190))
+        d.text((x + 3, y + 1), "Ecole", fill=(30, 30, 30))
+        d.ellipse([x - 14, y + 4, x - 2, y + 16], fill=(120, 70, 40), outline=(255, 255, 255))
+    d.line([(40, 40), (380, 40), (380, 380), (40, 380), (40, 40)], fill=(40, 40, 40), width=3)
+    aff = [6.0, 0.0, 256000.0, 0.0, -6.0, 6243000.0]
+    lonlat = lambda pts: [list(map(float, calage.pixel_vers_lonlat(aff, x, y))) for x, y in pts]
+    contour = {"type": "Feature", "properties": {"code": "00000"},
+               "geometry": {"type": "Polygon", "coordinates": [lonlat([(40, 40), (380, 40), (380, 380), (40, 380), (40, 40)])]}}
+    verites = {k: lonlat(p + [p[0]]) for k, (_, p) in secteurs.items()}
+    cal = {"affine": aff, "image": {"sha256": "", "largeur": W, "hauteur": H}}
+    return im, cal, contour, verites
+
+
+def test_zones_synthetique():
+    from shapely.geometry import Polygon
+    im, cal, contour, verites = plan_fabrique()
+    commune = zones.masque_commune(cal, contour, im.width, im.height)
+    etiq, zs = zones.segmenter(im, commune)
+    sortie = zones.vectoriser(etiq, zs, cal, contour)
+    verifier(len(sortie) == 4, f"zones d'un plan fabriqué : {len(sortie)} trouvées, 4 attendues")
+    for nom, coords in verites.items():
+        v = Polygon(coords)
+        meilleur = max((g.intersection(v).area / g.union(v).area for _, g, _ in sortie), default=0)
+        verifier(meilleur > 0.9, f"plan fabriqué : secteur {nom} retrouvé (recouvrement {meilleur:.3f})")
+    geom = Polygon(contour["geometry"]["coordinates"][0])
+    k = calage.facteur_echelle(geom.centroid.y)
+    commune_m2 = zones.transform(lambda x, y: calage.vers_mercator(x, y), geom).area * k * k
+    c = zones.controles(sortie, commune_m2)
+    verifier(abs(c["couverture"] - 1) < 0.005 and c["chevauchement"] < 1e-4 and c["invalides"] == 0,
+             f"plan fabriqué : pavage sans trou ni chevauchement ({c})")
+
+
 # ------------------------------------------------------------------ plans rangés
 
 def test_plans(reseau=False, contour=None, sortie=None):
@@ -123,6 +182,19 @@ def test_plans(reseau=False, contour=None, sortie=None):
             verifier(cal.get("recouvrement", 0) >= 0.9, f"{nom} : recouvrement du calage automatique ≥ 0,9 ({cal.get('recouvrement')})")
         if reseau and image.exists():
             refaire_auto(nom, image, meta["commune"], cal, contour, sortie)
+        fz = dossier / "zones.geojson"
+        if not fz.exists():
+            print(f"NOTE    {nom} : zones pas encore tracées")
+            continue
+        z = json.loads(fz.read_text(encoding="utf-8"))
+        c = z.get("controle", {})
+        verifier(z.get("format") == 1 and z.get("image_sha256") == cal["image"]["sha256"],
+                 f"{nom}/zones.geojson : format et image du calage")
+        verifier(len(z["features"]) == c.get("zones") and len(z["features"]) >= 2, f"{nom} : {len(z['features'])} zones")
+        verifier(abs(c.get("couverture", 0) - 1) < 0.01 and c.get("chevauchement", 1) < 1e-4 and c.get("invalides", 1) == 0,
+                 f"{nom} : zones sans trou ni chevauchement ({c})")
+        if reseau and image.exists():
+            refaire_zones(nom, dossier, z, contour, sortie)
 
 
 def refaire_auto(nom, image, commune, cal, contour, sortie):
@@ -144,6 +216,30 @@ def refaire_auto(nom, image, commune, cal, contour, sortie):
         nouveau["image"]["fichier"] = image.name
         (dest / "calage.json").write_text(json.dumps(nouveau, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         calage.apercu(nouveau, image, feat, str(dest / "apercu.png"))
+
+
+def refaire_zones(nom, dossier, rangees, contour, sortie):
+    """Retrace les zones (avec le contour de geo.api.gouv.fr en CI) et les compare aux zones rangées."""
+    from shapely.geometry import shape
+    import shutil
+    tmp = Path(tempfile.mkdtemp())
+    for f in ("plan.json", "calage.json"):
+        shutil.copy(dossier / f, tmp / f)
+    meta = json.loads((dossier / "plan.json").read_text(encoding="utf-8"))
+    shutil.copy(dossier / meta["image"], tmp / meta["image"])
+    args = [str(tmp), "--apercu", str(tmp / "zones.png")] + (["--contour", contour] if contour else [])
+    zones.main(args)
+    nouvelles = json.loads((tmp / "zones.geojson").read_text(encoding="utf-8"))
+    a = [shape(f["geometry"]) for f in rangees["features"]]
+    b = [shape(f["geometry"]) for f in nouvelles["features"]]
+    verifier(len(a) == len(b), f"{nom} : zones retracées, même nombre ({len(b)} / {len(a)})")
+    pires = min(max(x.intersection(y).area / x.union(y).area for y in b) for x in a)
+    verifier(pires >= 0.9, f"{nom} : chaque zone rangée retrouvée au retraçage (pire recouvrement {pires:.3f})")
+    if sortie:
+        dest = Path(sortie) / str(nom).replace("/", "_")
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy(tmp / "zones.geojson", dest / "zones.geojson")
+        shutil.copy(tmp / "zones.png", dest / "zones.png")
 
 
 # ------------------------------------------------------------------ page de calage
@@ -229,6 +325,7 @@ def main():
     args = ap.parse_args()
     test_calculs()
     test_masque_synthetique()
+    test_zones_synthetique()
     test_plans(args.reseau or bool(args.contour), args.contour, args.sortie)
     if args.navigateur:
         test_navigateur(args.maplibre)
