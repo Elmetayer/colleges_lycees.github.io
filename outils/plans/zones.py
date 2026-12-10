@@ -544,6 +544,19 @@ def ecrire(dossier, sortie, cal, controle, contour_nom, pictos=(), origine="dét
     return chemin
 
 
+def ecrire_etiquettes(chemin, etiquettes):
+    """Zones en image (PNG en niveaux de gris, valeur = numéro de zone, 0 = hors commune) : c'est ce que
+    la page de validation corrige au pinceau, avant que secteurs.py ne revectorise."""
+    if etiquettes.max() > 255:
+        raise ValueError("plus de 255 zones : format d'image à revoir")
+    Image.fromarray(etiquettes.astype(np.uint8), mode="L").save(chemin, optimize=True)
+    return chemin
+
+
+def lire_etiquettes(chemin):
+    return np.asarray(Image.open(chemin).convert("L")).astype(int)
+
+
 def apercu(img, etiquettes, sortie, cal, chemin, pictos=()):
     """Plan éclairci, limites des zones en noir, numéro de chaque zone (cadre rouge : à vérifier),
     pictogrammes des écoles repérés en bleu."""
@@ -596,6 +609,7 @@ def main(argv=None):
     ctrl["pictogrammes"] = len(pictos)
     ctrl["a_verifier"] = sum(1 for z, _, _ in sortie if z["a_verifier"])
     print(ecrire(dossier, sortie, cal, ctrl, contour_nom, pictos, "plan.json" if imposes else "détectés"))
+    ecrire_etiquettes(dossier / "zones.png", etiquettes)
     print(json.dumps(ctrl, ensure_ascii=False))
     for z, _, s in sortie:
         print(f"  zone {z['id']:2d}  {z['couleur']}  {s / 1e4:6.1f} ha  écoles {len(z['pictogrammes'])}"

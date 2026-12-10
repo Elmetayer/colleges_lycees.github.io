@@ -26,6 +26,7 @@ RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "outils" / "plans"))
 import calage  # noqa: E402
 import zones  # noqa: E402
+import rattacher  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -165,7 +166,7 @@ def test_zones_synthetique():
 
 # ------------------------------------------------------------------ plans rangés
 
-def test_plans(reseau=False, contour=None, sortie=None):
+def test_plans(reseau=False, contour=None, sortie=None, annuaire=False):
     liste = plans()
     verifier(len(liste) >= 1, f"{len(liste)} plan(s) dans plans/")
     for dossier in liste:
@@ -203,6 +204,13 @@ def test_plans(reseau=False, contour=None, sortie=None):
             verifier(not vides, f"{nom} : chaque zone a au moins une école{' (vides : ' + str(vides) + ')' if vides else ''}")
         if reseau and image.exists():
             refaire_zones(nom, dossier, z, contour, sortie)
+        if annuaire:
+            relire_ecoles(nom, dossier, meta, sortie)
+        fv = dossier / "validation.json"
+        if fv.exists():
+            v = json.loads(fv.read_text(encoding="utf-8"))
+            verifier(v.get("image_sha256") == cal["image"]["sha256"] and (dossier / v.get("etiquettes", "zones.png")).exists(),
+                     f"{nom}/validation.json : image du calage et image des zones présentes")
 
 
 def refaire_auto(nom, image, commune, cal, contour, sortie):
@@ -248,6 +256,24 @@ def refaire_zones(nom, dossier, rangees, contour, sortie):
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy(tmp / "zones.geojson", dest / "zones.geojson")
         shutil.copy(tmp / "zones.png", dest / "zones.png")
+
+
+def relire_ecoles(nom, dossier, meta, sortie):
+    """Relit les écoles dans l'annuaire et les compare à ecoles.json (une école ouverte ou fermée depuis
+    est signalée, sans échec : il faut alors refaire le rattachement)."""
+    ecoles = rattacher.lire_annuaire(meta["commune"], meta["niveaux"])
+    verifier(len(ecoles) >= 1, f"{nom} : {len(ecoles)} écoles dans l'annuaire")
+    if sortie:
+        dest = Path(sortie) / str(nom).replace("/", "_")
+        dest.mkdir(parents=True, exist_ok=True)
+        rattacher.ecrire_ecoles(dest, meta, ecoles)
+    print("        ecoles.json relu :", json.dumps(ecoles, ensure_ascii=False))
+    f = dossier / "ecoles.json"
+    if f.exists():
+        avant = {e["uai"] for e in json.loads(f.read_text(encoding="utf-8"))["ecoles"]}
+        apres = {e["uai"] for e in ecoles}
+        if avant != apres:
+            print(f"NOTE    {nom} : l'annuaire a changé (en plus : {sorted(apres - avant)}, en moins : {sorted(avant - apres)})")
 
 
 # ------------------------------------------------------------------ page de calage
@@ -323,6 +349,125 @@ def test_navigateur(maplibre=None):
     verifier(not erreurs, f"page : aucune erreur JavaScript{' (' + ' ; '.join(erreurs) + ')' if erreurs else ''}")
 
 
+def test_validation(maplibre=None, contour=None):
+    """Page de validation : recoupe, fusion annulée, pinceau, écoles, validation, enregistrement, puis
+    secteurs.py sur les fichiers enregistrés."""
+    import shutil
+    from playwright.sync_api import sync_playwright
+    import secteurs
+    dossier = next((d for d in plans() if (d / "validation.json").exists()), None)
+    if dossier is None:
+        print("NOTE    aucun plan avec validation.json : page de validation non testée")
+        return
+    rel = dossier.relative_to(RACINE).as_posix()
+
+    class Silencieux(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencieux, directory=str(RACINE)))
+    threading.Thread(target=serveur.serve_forever, daemon=True).start()
+    erreurs = []
+    with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
+        nav = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
+        page = nav.new_page(viewport={"width": 1500, "height": 900}, accept_downloads=True)
+        page.on("pageerror", lambda e: erreurs.append(str(e)))
+        if maplibre:
+            page.route("https://unpkg.com/maplibre-gl@*/dist/**",
+                       lambda r: r.fulfill(path=str(Path(maplibre) / r.request.url.rsplit("/", 1)[1])))
+            page.route("https://tiles.openfreemap.org/**", lambda r: r.fulfill(
+                content_type="application/json", body=json.dumps({"version": 8, "sources": {}, "layers": []})))
+        page.goto(f"http://127.0.0.1:{serveur.server_port}/outils/plans/validation.html?plan={rel}")
+        page.wait_for_function("window.validationPlan && window.validationPlan.E.etiq && document.querySelectorAll('.zone').length > 0")
+        V = "window.validationPlan"
+        n0 = page.locator(".zone").count()
+        val = json.loads((dossier / "validation.json").read_text(encoding="utf-8"))
+        verifier(n0 == len(val["zones"]), f"validation : {n0} zones listées")
+        verifier(page.evaluate(f"{V}.E.ecoles.length") == len(json.loads((dossier / "ecoles.json").read_text(encoding="utf-8"))["ecoles"]),
+                 "validation : écoles de ecoles.json chargées")
+        # Clic réel sur le plan : choisit la zone sous le pictogramme de la première école.
+        e0 = page.evaluate(f"{V}.E.ecoles[0]")
+        boite = page.locator("#toile").bounding_box()
+        x, y = page.evaluate(f"([c, l]) => {V}.versEcran(c, l)", [e0["col"], e0["lig"]])
+        page.mouse.click(boite["x"] + x, boite["y"] + y)
+        z0 = page.evaluate(f"([c, l]) => {V}.zoneEn(c, l)", [e0["col"], e0["lig"]])
+        verifier(page.evaluate(f"{V}.E.choisie") == z0 and page.locator(f".zone.choisie[data-zone='{z0}']").count() == 1,
+                 "validation : clic sur le plan, zone choisie et surlignée dans la liste")
+        # Recoupe de la zone à vérifier qui a deux écoles, par un trait entre leurs pictogrammes.
+        multi = [z for z in val["zones"] if len(z["uai"]) >= 2]
+        if multi:
+            z = multi[0]
+            pos = page.evaluate(f"(u) => {V}.E.ecoles.filter(e => u.includes(e.uai)).map(e => [e.col, e.lig])", z["uai"])
+            (c1, l1), (c2, l2) = pos[:2]
+            mc, ml, dc, dl = (c1 + c2) / 2, (l1 + l2) / 2, -(l2 - l1), (c2 - c1)   # perpendiculaire au milieu
+            k = 400 / max(1e-6, math.hypot(dc, dl))
+            trait = [[mc - dc * k, ml - dl * k], [mc + dc * k, ml + dl * k]]
+            nb = page.evaluate(f"([n, t]) => {V}.recouper(n, t)", [z["zone"], trait])
+            zs = page.evaluate(f"(u) => u.map(x => [...{V}.E.zones].find(([n, z]) => z.uai.includes(x))[0])", z["uai"][:2])
+            verifier(nb >= 2 and zs[0] != zs[1], f"validation : zone {z['zone']} recoupée ({nb} morceaux), une école de chaque côté")
+        n1 = page.locator(".zone").count()
+        # Fusion puis annulation.
+        ids = page.evaluate(f"[...{V}.E.zones.keys()].sort((a, b) => a - b)")
+        page.evaluate(f"([a, b]) => {V}.fusionner(a, b)", ids[:2])
+        verifier(page.locator(".zone").count() == n1 - 1, "validation : fusion de deux zones")
+        page.click("#annuler")
+        verifier(page.locator(".zone").count() == n1, "validation : fusion annulée")
+        # Pinceau : quelques pixels passent d'une zone à sa voisine.
+        page.evaluate(f"(n) => {{ {V}.E.choisie = n; }}", ids[0])
+        e1 = page.evaluate(f"(n) => {{ const E = {V}.E; for (let i = 0; i < E.etiq.length; i++) if (E.etiq[i] && E.etiq[i] !== n && E.etiq[i - 1] === n) return [i % E.W, Math.floor(i / E.W)]; }}", ids[0])
+        page.evaluate(f"([c, l]) => {{ {V}.peindre(c, l, 3); {V}.nettoyer(); }}", e1)
+        verifier(page.evaluate(f"([c, l]) => {V}.zoneEn(c, l)", e1) == ids[0], "validation : pinceau")
+        # Écoles : retirer puis remettre ; une zone sans école ne se valide pas.
+        u0 = page.evaluate(f"(n) => {V}.E.zones.get(n).uai[0]", ids[0])
+        page.evaluate(f"([n, u]) => {V}.retirerEcole(n, u)", [ids[0], u0])
+        page.evaluate(f"(n) => {V}.valider(n, true)", ids[0])
+        verifier(page.evaluate(f"(n) => {V}.E.zones.get(n).statut", ids[0]) != "valide", "validation : zone sans école refusée")
+        page.evaluate(f"([n, u]) => {V}.ajouterEcole(n, u)", [ids[0], u0])
+        # Tout valider (cases à cocher), puis enregistrer.
+        for case in page.locator(".zone input[type=checkbox]").all():
+            if not case.is_checked():
+                case.check()
+        verifier(page.locator(".marque.valide").count() == page.locator(".zone").count(), "validation : toutes les zones validées")
+        copie = Path(tmp) / "plan"
+        shutil.copytree(dossier, copie)
+        recus = []
+        page.on("download", lambda d: recus.append(d))
+        page.click("#exporter")
+        for _ in range(50):
+            if len(recus) >= 2:
+                break
+            page.wait_for_timeout(100)
+        for t in recus:
+            t.save_as(copie / t.suggested_filename)
+        verifier((copie / "zones-corrigees.png").exists() and json.loads((copie / "validation.json").read_text())["etiquettes"] == "zones-corrigees.png",
+                 "validation : zones-corrigees.png et validation.json enregistrés")
+        fc, pb, notes = secteurs.construire(copie, contour)
+        verifier(fc is not None and not pb and fc["complet"], f"validation : secteurs.py accepte l'enregistrement ({pb}, {notes})")
+        if fc:
+            verifier(len(fc["features"]) == n1 and abs(fc["controle"]["couverture"] - 1) < 0.01 and fc["controle"]["chevauchement"] < 1e-4,
+                     f"validation : {len(fc['features'])} secteurs sans trou ni chevauchement")
+        nav.close()
+    serveur.shutdown()
+    verifier(not erreurs, f"validation : aucune erreur JavaScript{' (' + ' ; '.join(erreurs) + ')' if erreurs else ''}")
+
+
+def test_secteurs_controles(contour=None):
+    """secteurs.py refuse une zone sans école et une école dans deux zones."""
+    import shutil
+    import secteurs
+    dossier = next((d for d in plans() if (d / "validation.json").exists()), None)
+    if dossier is None:
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        copie = Path(tmp) / "plan"
+        shutil.copytree(dossier, copie)
+        v = json.loads((copie / "validation.json").read_text(encoding="utf-8"))
+        v["zones"][0]["uai"], v["zones"][1]["uai"] = [], v["zones"][1]["uai"] + v["zones"][2]["uai"]
+        (copie / "validation.json").write_text(json.dumps(v), encoding="utf-8")
+        _, pb, _ = secteurs.construire(copie, contour)
+        verifier(any("sans école" in x for x in pb) and any("deux zones" in x for x in pb),
+                 f"secteurs.py : zone sans école et école en double refusées ({pb})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--reseau", action="store_true")
@@ -334,9 +479,11 @@ def main():
     test_calculs()
     test_masque_synthetique()
     test_zones_synthetique()
-    test_plans(args.reseau or bool(args.contour), args.contour, args.sortie)
+    test_plans(args.reseau or bool(args.contour), args.contour, args.sortie, annuaire=args.reseau)
+    test_secteurs_controles(args.contour)
     if args.navigateur:
         test_navigateur(args.maplibre)
+        test_validation(args.maplibre, args.contour)
     print(f"\n{len(echecs)} échec(s)")
     return 1 if echecs else 0
 

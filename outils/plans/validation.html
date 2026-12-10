@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Validation d'un plan de secteurs</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <style>
+    @font-face { font-family: "Roboto"; font-weight: 100 900; src: url("../../site/polices/roboto-latin-wght-normal.woff2") format("woff2-variations"); }
+    :root { --encre: #1e2f6b; --encre-douce: #56648f; --papier: #fbfcfe; --trait: #c9cede; --erreur: #d2453a; --ok: #2f7d4f; --attente: #e8590c; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { font: 14px/1.4 Roboto, system-ui, sans-serif; color: var(--encre); background: var(--papier); display: grid; grid-template-rows: auto 1fr; }
+    header { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; padding: .45rem .75rem; border-bottom: 1px solid var(--trait); }
+    header h1 { font-size: 1rem; margin: 0 .8rem 0 0; }
+    button, select { font: inherit; color: var(--encre); background: #fff; border: 1px solid var(--trait); border-radius: 6px; padding: .25rem .55rem; cursor: pointer; }
+    button[aria-pressed="true"] { background: var(--encre); color: #fff; border-color: var(--encre); }
+    button:disabled { opacity: .45; cursor: default; }
+    .groupe { display: flex; gap: .3rem; align-items: center; }
+    main { display: grid; grid-template-columns: 1fr 1fr 22rem; min-height: 0; }
+    #vue-image { position: relative; overflow: hidden; background: #eef0f6; border-right: 1px solid var(--trait); }
+    #vue-image canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #carte { min-height: 0; border-right: 1px solid var(--trait); }
+    aside { overflow: auto; padding: .5rem .6rem; }
+    #etat { margin: 0 0 .5rem; font-size: 13px; }
+    #etat.attente { color: var(--attente); font-weight: 600; }
+    #etat.erreur { color: var(--erreur); font-weight: 600; }
+    .zone { border: 1px solid var(--trait); border-radius: 8px; padding: .35rem .5rem; margin-bottom: .4rem; background: #fff; cursor: pointer; }
+    .zone.choisie { outline: 2px solid var(--encre); }
+    .zone .tete { display: flex; gap: .4rem; align-items: center; }
+    .pastille { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0003; flex: none; }
+    .zone .tete strong { flex: 1; }
+    .marque { font-size: 11px; border-radius: 10px; padding: 0 .4rem; }
+    .marque.verifier { background: #fde7dd; color: #9a3a0b; }
+    .marque.valide { background: #dff1e6; color: var(--ok); }
+    .ecoles { margin: .25rem 0 0; padding: 0; list-style: none; font-size: 13px; }
+    .ecoles li { display: flex; justify-content: space-between; gap: .3rem; }
+    .ecoles button { padding: 0 .35rem; font-size: 12px; }
+    .zone select { width: 100%; margin-top: .25rem; font-size: 12px; }
+    .zone label { font-size: 12px; display: flex; gap: .3rem; align-items: center; margin-top: .2rem; }
+    .resume { font-size: 12px; color: var(--encre-douce); margin: .5rem 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Validation d'un plan de secteurs</h1>
+    <span class="groupe" role="group" aria-label="Outil">
+      <button type="button" data-outil="choisir" aria-pressed="true" title="Choisir une zone (clic)">Choisir</button>
+      <button type="button" data-outil="fusionner" aria-pressed="false" title="Cliquer la zone à fondre dans la zone choisie">Fusionner</button>
+      <button type="button" data-outil="recouper" aria-pressed="false" title="Tracer un trait à travers la zone choisie (clics), double-clic ou Entrée pour couper">Recouper</button>
+      <button type="button" data-outil="pinceau" aria-pressed="false" title="Peindre des pixels dans la zone choisie (glisser)">Pinceau</button>
+    </span>
+    <label class="groupe">Taille <input id="taille-pinceau" type="range" min="2" max="30" value="8"></label>
+    <label class="groupe"><input id="voir-zones" type="checkbox" checked> Zones sur le plan</label>
+    <button type="button" id="annuler" disabled>Annuler</button>
+    <button type="button" id="exporter">Enregistrer</button>
+  </header>
+  <main>
+    <div id="vue-image"><canvas id="toile"></canvas></div>
+    <div id="carte"></div>
+    <aside>
+      <p id="etat">Chargement…</p>
+      <p class="resume" id="resume"></p>
+      <div id="zones"></div>
+    </aside>
+  </main>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="validation.js"></script>
+</body>
+</html>

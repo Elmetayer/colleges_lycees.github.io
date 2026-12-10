@@ -1,0 +1,155 @@
+{
+ "format": 1,
+ "commune": "92012",
+ "niveaux": [
+  "maternelle"
+ ],
+ "source": "Annuaire de l'éducation (data.education.gouv.fr), écoles publiques ouvertes",
+ "date": "2026-12-09",
+ "ecoles": [
+  {
+   "uai": "0920521S",
+   "nom": "Ecole maternelle d'application Lazare Hoche",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "1 bis rue Lazare Hoche",
+   "lon": 2.246744,
+   "lat": 48.840998
+  },
+  {
+   "uai": "0922118C",
+   "nom": "Ecole maternelle publique Abondances",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "48 rue des Abondances",
+   "lon": 2.23014,
+   "lat": 48.845458
+  },
+  {
+   "uai": "0921794A",
+   "nom": "Ecole maternelle publique Belle Feuille",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "26 rue de la Belle Feuille",
+   "lon": 2.243257,
+   "lat": 48.837692
+  },
+  {
+   "uai": "0920587N",
+   "nom": "Ecole maternelle publique Dôme",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "12 rue du Dôme",
+   "lon": 2.252137,
+   "lat": 48.833526
+  },
+  {
+   "uai": "0920492K",
+   "nom": "Ecole maternelle publique Fessart",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "34 rue Fessart",
+   "lon": 2.23954,
+   "lat": 48.843247
+  },
+  {
+   "uai": "0920464E",
+   "nom": "Ecole maternelle publique Gabriel et Charles Voisin",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "178 rue de Billancourt",
+   "lon": 2.237827,
+   "lat": 48.832733
+  },
+  {
+   "uai": "0922838K",
+   "nom": "Ecole maternelle publique Gallieni Sèvres",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "210 rue Gallieni",
+   "lon": 2.226948,
+   "lat": 48.834901
+  },
+  {
+   "uai": "0922046Z",
+   "nom": "Ecole maternelle publique Jean Guillon",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "16 avenue Pierre Grenier",
+   "lon": 2.249663,
+   "lat": 48.82698
+  },
+  {
+   "uai": "0922380M",
+   "nom": "Ecole maternelle publique Peupliers",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "16 rue des Peupliers",
+   "lon": 2.257173,
+   "lat": 48.832339
+  },
+  {
+   "uai": "0920553B",
+   "nom": "Ecole maternelle publique Point du Jour",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "147 rue du vieux pont de Sèvres",
+   "lon": 2.243463,
+   "lat": 48.831924
+  },
+  {
+   "uai": "0920551Z",
+   "nom": "Ecole maternelle publique Seine",
+   "maternelle": true,
+   "elementaire": false,
+   "adresse": "34 rue de Seine",
+   "lon": 2.249464,
+   "lat": 48.829665
+  },
+  {
+   "uai": "0921877R",
+   "nom": "Ecole primaire publique Casteja",
+   "maternelle": true,
+   "elementaire": true,
+   "adresse": "1384 rue du Vieux Pont de Sèvres",
+   "lon": 2.237695,
+   "lat": 48.829966
+  },
+  {
+   "uai": "0922666Y",
+   "nom": "Ecole primaire publique Robert Doisneau",
+   "maternelle": true,
+   "elementaire": true,
+   "adresse": "21 allée Robert Doisneau",
+   "lon": 2.236651,
+   "lat": 48.827233
+  },
+  {
+   "uai": "0921256R",
+   "nom": "Ecole primaire publique Silly",
+   "maternelle": true,
+   "elementaire": true,
+   "adresse": "29 bis rue de Silly",
+   "lon": 2.232078,
+   "lat": 48.839166
+  },
+  {
+   "uai": "0922722J",
+   "nom": "Ecole primaire publique des Sciences et de la Biodiversité",
+   "maternelle": true,
+   "elementaire": true,
+   "adresse": "12 traverse Jules Guesde",
+   "lon": 2.24101,
+   "lat": 48.826856
+  },
+  {
+   "uai": "0922784B",
+   "nom": "Ecole primaire publique du Numérique",
+   "maternelle": true,
+   "elementaire": true,
+   "adresse": "28 rue Yves Kermen",
+   "lon": 2.244125,
+   "lat": 48.826587
+  }
+ ]
+}
