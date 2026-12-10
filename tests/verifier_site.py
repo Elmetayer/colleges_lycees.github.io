@@ -230,7 +230,8 @@ def verifier_ecoles(data, contenus):
         avertissements.append("secteurs des écoles absents (Ville de Paris injoignable et aucune version à reprendre ?)")
     else:
         for dep, m in sect.items():
-            for niv in ("elementaire", "maternelle"):
+            # Une ville peut ne couvrir qu'un niveau (plan publié en image : Boulogne-Billancourt, maternelles).
+            for niv in m.get("niveaux") or ("elementaire", "maternelle"):
                 c = m.get(niv) or {}
                 print(f"secteurs des écoles {dep}, {niv} {c.get('annee') or c.get('maj')} : {c.get('secteurs')} zones, rattachement {c.get('rattachement')}, "
                       f"couverture {c.get('couverture')}, cohérence {c.get('coherence')}")
@@ -306,7 +307,8 @@ def ecole_a_tester(contenus, public=True):
 
 
 def ecoles_des_villes(contenus):
-    """[(requête, source)] : pour chaque ville hors Paris, une école publique citée dans ses secteurs."""
+    """[(requête, textes attendus)] : pour chaque ville hors Paris, une école publique citée dans ses secteurs ; la fiche
+    doit nommer la source et, pour un plan publié en image, porter la mention « tracé d'après le plan de la Ville »."""
     sect = ((contenus.get("meta.json") or {}).get("ecoles") or {}).get("secteurs") or {}
     out = []
     for fid, zones in (contenus.get("secteurs-ecoles-fichiers") or {}).items():
@@ -315,7 +317,8 @@ def ecoles_des_villes(contenus):
         cites = {u for z in zones for u in z["properties"].get("uais", "").split()}
         p = next((f["properties"] for f in contenus.get("ecoles", []) if f["properties"]["uai"] in cites and f["properties"].get("secteur") == "public" and "ips" in f["properties"]), None)
         if p:
-            out.append((f"{p['nom']} {p['commune']}", (sect.get(fid) or {}).get("source") or "Ville de"))
+            m = sect.get(fid) or {}
+            out.append((f"{p['nom']} {p['commune']}", [m.get("source") or "Ville de"] + (["tracé d'après le plan de la Ville"] if m.get("methode") == "plan" else [])))
     return out
 
 
@@ -567,8 +570,9 @@ async def verifier_navigateur(contenus):
                 problemes.append("aucune école publique avec IPS et taille des classes dans un département à secteurs : fiche école non testée")
             # Secteurs des autres villes : une école de chaque ville, avec son secteur et la source.
             if appareil == "ordinateur":
-                for requete, source in ecoles_villes:
-                    pb = await ouvrir_fiche(pg, requete, ["Voir le secteur sur la carte", source], attente=3000)
+                for requete, textes in ecoles_villes:
+                    source = textes[0]
+                    pb = await ouvrir_fiche(pg, requete, ["Voir le secteur sur la carte", *textes], attente=3000)
                     if pb:
                         problemes.append(pb)
                     else:

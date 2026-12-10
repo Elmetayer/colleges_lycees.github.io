@@ -26,7 +26,16 @@ Renvoie le bloc "secteurs" de meta.json ecoles (un bloc par fichier), avec les c
   - couverture : part des écoles publiques de la ville (du niveau) citées dans un secteur (autres villes : les écoles
     primaires comptent pour les secteurs élémentaires seulement)
   - coherence : Paris, part des secteurs à une seule école qui contiennent cette école (à 50 m près) ;
-    autres villes, part des zones rattachées à une école précise (et non à toutes les écoles d'un quartier)
+    autres villes, part des zones rattachées à une école précise (et non à toutes les écoles d'un quartier) ;
+    plans, part des écoles citées situées dans leur secteur (à 150 m près)
+
+Villes qui publient leurs secteurs en image seulement (clé « plans » de VILLES, Boulogne-Billancourt) : le plan est
+calé, découpé et validé à la main hors ligne avec outils/plans/ (voir outils/plans/README.md), et le résultat est rangé
+dans le dépôt (plans/<INSEE>-<ville>/<niveau>-<rentrée>/secteurs.geojson, codes UAI déjà rattachés). Rien n'est
+téléchargé : le build relit ce fichier, vérifie que les écoles sont toujours dans l'annuaire, et le publie avec l'année
+de la rentrée du plan et la mention « tracé d'après le plan de la Ville ; la mairie fait foi » (index.json : methode
+« plan », mention). Un plan pas encore validé (secteurs.geojson absent ou incomplet) n'est pas publié. Seuls les
+niveaux des plans rangés sont couverts (index.json : niveaux ; Boulogne-Billancourt : maternelles seulement).
 """
 
 from __future__ import annotations
@@ -35,6 +44,7 @@ import json
 import re
 import unicodedata
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 from shapely.geometry import Point, mapping, shape
@@ -90,7 +100,7 @@ def sources() -> dict:
             "ville": {"fichier": "75", "ville": "Paris", "source": "Ville de Paris", "licence": "ODbL", "niveaux": [niv], "role": "ecoles"},
         }
     for vid, v in VILLES.items():
-        for jeu in dict.fromkeys(v["jeux"].values()):
+        for jeu in dict.fromkeys((v.get("jeux") or {}).values()):
             out[cle_source(vid, jeu)] = {
                 "titre": f"{v['titres'][jeu]} ({v['source']}, {v['licence']})",
                 "explore_base": f"{v['portail']}/api/explore/v2.1/catalog/datasets", "explore_id": jeu, "datagouv": None,
@@ -169,7 +179,16 @@ VILLES = {
         "types": {"P": ["maternelle", "elementaire"], "M": ["maternelle"], "E": ["elementaire"]},
         "titres": {"244400404_perimetres-scolaires-nantes": "Périmètres scolaires des écoles publiques de Nantes"},
     },
+    # Plans publiés en image seulement : secteurs tracés avec outils/plans/ et rangés dans plans/ (rien à télécharger).
+    # Boulogne-Billancourt : maternelles, plan de la rentrée 2024 (élémentaires : pas de plan publié au 9/12/2026).
+    "92-boulogne-billancourt": {
+        "dep": "92", "communes": ["Boulogne-Billancourt"], "source": "Ville de Boulogne-Billancourt",
+        "licence": "plan publié sur le site de la Ville", "plans": ["92012-boulogne-billancourt/maternelle-2024"],
+    },
 }
+# Dossier des plans tracés (outils/plans/) et mention montrée avec leurs secteurs.
+PLANS = Path(__file__).resolve().parents[1] / "plans"
+MENTION_PLAN = "tracé d'après le plan de la Ville ; la mairie fait foi"
 # Mots sans valeur pour reconnaître une école à son nom ; abréviations des noms de secteurs.
 MOTS_ECOLE = {"ecole", "ecoles", "groupe", "scolaire", "gs", "maternelle", "mat", "elementaire", "elem", "elelentaire", "primaire",
               "publique", "public", "pu", "ep", "de", "du", "des", "la", "le", "les", "d", "l", "et", "a", "au", "aux", "en"}
@@ -479,6 +498,88 @@ def construire_ville(vid: str, v: dict, ecoles: pd.DataFrame, frames: dict, reso
     return features, meta
 
 
+def construire_plan(vid: str, v: dict, ecoles: pd.DataFrame, problemes: list, log=print, dossier_plans: Path | None = None) -> tuple[list, dict] | None:
+    """Secteurs d'une ville tracés d'après ses plans (clé « plans ») : un secteurs.geojson par plan, écrit par
+    outils/plans/secteurs.py. Les UAI y sont déjà ; on garde ceux des écoles publiques encore dans l'annuaire."""
+    racine = dossier_plans or PLANS
+    publiques = ecoles[(ecoles["dep"] == v["dep"]) & (ecoles["secteur"] == "public")]
+    de_la_ville = publiques[publiques["commune"].isin(v["communes"])]
+    de_la_ville = de_la_ville[~de_la_ville["nom"].map(specialisee)]
+    position = {u: Point(x, y) for u, x, y in zip(publiques["uai"], publiques["lon"], publiques["lat"])}
+    features, meta, plans = [], {}, []
+    for rel in v["plans"]:
+        chemin = racine / rel / "secteurs.geojson"
+        if not chemin.exists():
+            log(f"  {v['source']} : plan {rel} pas encore validé (secteurs.geojson absent), non publié")
+            continue
+        fc = json.loads(chemin.read_text(encoding="utf-8"))
+        if not fc.get("complet"):
+            log(f"  ! {v['source']} : plan {rel} incomplet (zones non validées), non publié")
+            problemes.append(f"secteurs des écoles ({v['source']}) : plan {rel} incomplet, non publié")
+            continue
+        try:
+            infos = json.loads((racine / rel / "plan.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            infos = {}
+        rentree = int(fc["rentree"])
+        annee = f"{rentree}-{rentree + 1}"
+        niveaux = [n for n in fc.get("niveaux") or [] if n in NIVEAUX]
+        for niv in niveaux:
+            if niv in meta:
+                problemes.append(f"secteurs des écoles ({v['source']}) : deux plans pour les {NIVEAUX[niv]}, {rel} ignoré")
+                continue
+            cand = set(publiques[publiques["niveau"].isin(COMPATIBLES[niv])]["uai"])
+            cites, inconnues, rattachees, dedans, places, communs = set(), [], 0, 0, 0, 0
+            for f in fc["features"]:
+                pr = f["properties"]
+                g = shape(f["geometry"]).buffer(0)
+                noms = dict(zip(pr.get("uai") or [], pr.get("noms") or []))
+                uais = [u for u in pr.get("uai") or [] if u in cand]
+                inconnues += [f"{u} {noms.get(u, '')}".strip() for u in pr.get("uai") or [] if u not in cand]
+                rattachees += bool(uais)
+                communs += len(uais) > 1
+                large = g.buffer(MARGE)
+                for u in uais:
+                    places += 1
+                    dedans += large.contains(position[u])
+                cites.update(uais)
+                features.append(zone(g, {"niveau": niv, "uais": " ".join(uais), "commun": len(uais) > 1,
+                                         "noms": " / ".join(noms.get(u, u) for u in uais) or " / ".join(pr.get("noms") or [])}))
+            attendues = set(de_la_ville[de_la_ville["niveau"].isin(COMPATIBLES[niv] if niv == "elementaire" else {niv})]["uai"])
+            absentes = de_la_ville[de_la_ville["uai"].isin(attendues - cites)]
+            n = len(fc["features"])
+            meta[niv] = {
+                "annee": annee, "maj": str(fc.get("date") or "")[:10] or None, "secteurs": n, "communs": communs,
+                "rattachement": round(rattachees / n, 3) if n else 0,
+                "couverture": round(len(cites & attendues) / len(attendues), 3) if attendues else 1.0,
+                "coherence": round(dedans / places, 3) if places else 0,
+                # Écoles du plan absentes de l'annuaire (fermées depuis le plan ?) et écoles publiques sans secteur.
+                "non_rattachees": inconnues[:20], "absentes": sorted(f"{u} {nm}" for u, nm in zip(absentes["uai"], absentes["nom"]))[:30],
+            }
+            log(f"  {v['source']} {niv} : plan de la rentrée {rentree}, {n} secteurs ; écoles du plan hors annuaire : {inconnues[:10]}")
+        plans.append({"dossier": rel, "niveaux": niveaux, "rentree": rentree, "titre": infos.get("titre") or f"Plan de sectorisation, rentrée {rentree}",
+                      "page": fc.get("page") or infos.get("page"), "recupere_le": infos.get("recupere_le"), "trace_le": fc.get("date")})
+    if not meta:
+        return None
+    annees = sorted({c["annee"] for c in meta.values()})
+    meta.update(annee=annees[-1], maj=None, methode="plan", mention=MENTION_PLAN, niveaux=[n for n in NIVEAUX if n in meta], plans=plans)
+    return features, meta
+
+
+def sources_plans(metas: dict | None) -> list[dict]:
+    """Entrées de meta.json « sources » pour les plans publiés (page Sources, page Écoles, suivi) : même forme que les
+    jeux téléchargés des villes, avec ville.methode = « plan »."""
+    out = []
+    for fid, m in (metas or {}).items():
+        for p in m.get("plans") or []:
+            out.append({"cle": f"plan_{fid.split('-', 1)[-1]}_{'_'.join(p['niveaux'])}_{p['rentree']}"[:60],
+                        "titre": f"{p['titre']} ({m['source']}, plan image)", "page": p.get("page"), "mise_a_jour": p.get("recupere_le"),
+                        "ville": {"fichier": fid, "ville": m.get("ville"), "source": m["source"], "licence": m["licence"], "role": "secteurs",
+                                  "niveaux": p["niveaux"], "methode": "plan", "rentree": p["rentree"], "trace_le": p.get("trace_le"),
+                                  "dossier": f"plans/{p['dossier']}"}})
+    return out
+
+
 def construire(ecoles: pd.DataFrame, frames: dict, out_dir, problemes: list, resolved: dict | None = None) -> dict | None:
     b = _outils()
     dossier = out_dir / "secteurs-ecoles"
@@ -490,11 +591,14 @@ def construire(ecoles: pd.DataFrame, frames: dict, out_dir, problemes: list, res
     for fid, v in fichiers:
         b.log(f"  -- {v['source']}")
         res = (construire_paris(ecoles, frames, problemes) if fid == "75"
+               else construire_plan(fid, v, ecoles, problemes, b.log) if v.get("plans")
                else construire_ville(fid, v, ecoles, frames, resolved or {}, problemes))
         if not res:
             continue
         features, meta = res
         for niv in NIVEAUX:
+            if niv not in meta:
+                continue
             c = meta[niv]
             b.log(f"  contrôle {v['source']} {niv} : {json.dumps({k: x for k, x in c.items() if k not in ('non_rattachees', 'absentes')}, ensure_ascii=False)} ; "
                   f"zones non rattachées : {c['non_rattachees'][:10]} ; écoles publiques sans secteur : {len(c['absentes'])} {c['absentes'][:15]}")
@@ -506,6 +610,11 @@ def construire(ecoles: pd.DataFrame, frames: dict, out_dir, problemes: list, res
         index[fid] = {"dep": v["dep"], "communes": v["communes"], "par": v.get("par") or f"la {v['source']}", "bbox": [round(x, 4) for x in emprise], "annee": meta["annee"],
                       "maj": meta.get("maj"), "maj_niveaux": {n: (meta.get(n) or {}).get("maj") for n in NIVEAUX},
                       "source": v["source"], "licence": v["licence"], "zones": len(features)}
+        # Ville dont seuls certains niveaux sont couverts, et secteurs tracés d'après un plan (mention à montrer).
+        if meta.get("niveaux"):
+            index[fid]["niveaux"] = meta["niveaux"]
+        if meta.get("methode") == "plan":
+            index[fid].update(methode="plan", mention=meta["mention"], page=(meta["plans"][0] or {}).get("page"))
         metas[fid] = dict(meta, source=v["source"], licence=v["licence"], ville=(v["communes"] or ["Paris"])[0])
         b.log(f"  {v['source']} : {len(features)} zones, {len(texte) / 1e6:.2f} Mo")
     if not index:

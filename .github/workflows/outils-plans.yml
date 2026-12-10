@@ -4,10 +4,10 @@ name: Outils des plans image
 # rangés dans plans/. Indépendant de la publication de la carte.
 on:
   pull_request:
-    paths: ["outils/plans/**", "plans/**", "tests/verifier_plans.py", ".github/workflows/outils-plans.yml"]
+    paths: ["outils/plans/**", "plans/**", "tests/verifier_plans.py", "pipeline/secteurs_ecoles.py", ".github/workflows/outils-plans.yml"]
   push:
     branches: [main]
-    paths: ["outils/plans/**", "plans/**", "tests/verifier_plans.py", ".github/workflows/outils-plans.yml"]
+    paths: ["outils/plans/**", "plans/**", "tests/verifier_plans.py", "pipeline/secteurs_ecoles.py", ".github/workflows/outils-plans.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
 
       - name: Installer les dépendances
         run: |
-          pip install -r outils/plans/requirements.txt playwright
+          pip install -r outils/plans/requirements.txt pandas playwright
           python -m playwright install --with-deps chromium
 
       # --reseau : refait le calage automatique de chaque plan avec le contour de geo.api.gouv.fr

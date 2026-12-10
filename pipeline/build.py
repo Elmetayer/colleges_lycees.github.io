@@ -508,7 +508,8 @@ def main() -> int:
         eco_meta["secteurs"] = secteurs
 
     log("\n== zones des communes à une seule école et des regroupements (RPI)")
-    sources_supp = []
+    # Plans tracés d'après une image (rien de téléchargé) : décrits comme les jeux des villes dans meta.json.
+    sources_supp = secteurs_ecoles.sources_plans(secteurs)
     try:
         zc = zones_communes.construire(eco_df, frames, out, problemes, args.cache_dir, secteurs_ecoles.VILLES)
     except Exception as exc:  # noqa: BLE001
