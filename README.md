@@ -13,7 +13,7 @@ pipeline/lycees.py        indicateurs des lycées (voies GT et pro, IPS) → lyc
 pipeline/ecoles.py        écoles (IPS et rangs, effectifs, taille des classes) → ecoles/<dep>.geojson, fiches
 pipeline/secteurs.py      secteurs des collèges publics, département par département
 pipeline/ecoles_6e.py     entrée en 6e des écoles : évaluations de 6e du collège de secteur (après l'assemblage des secteurs)
-pipeline/secteurs_ecoles.py secteurs des écoles publiés par les villes (Paris, Bordeaux, Strasbourg, Nantes, Orléans, Clermont-Ferrand, Tours, Saint-Nazaire) → secteurs-ecoles/<ville>.geojson
+pipeline/secteurs_ecoles.py secteurs des écoles publiés par les villes (Paris, Bordeaux, Strasbourg, Nantes, Orléans, Clermont-Ferrand, Tours, Saint-Nazaire), et ceux tracés d'après un plan image rangé dans plans/ (Boulogne-Billancourt, maternelles) → secteurs-ecoles/<ville>.geojson
 pipeline/zones_communes.py  zones des communes à une seule école publique et des regroupements pédagogiques (RPI), d'après l'annuaire → zones-communes/<dep>.geojson
 pipeline/transports.py    calque Transports : lignes de métro, tram, RER, Transilien, téléphériques urbains, réseau TER et gares d'OpenStreetMap (extrait OpenStreetMap France, Geofabrik en secours) → transports/lignes.geojson, ter.geojson, gares.geojson
 pipeline/suivi.py         rapport de chaque build (sources, contrôles) → data/suivi.json, historique dans la branche suivi-donnees
@@ -34,7 +34,7 @@ site/                     site statique publié sur GitHub Pages
                           actions comptées par compter() dans app.js (fiches par UAI, recherches, collège de secteur trouvé)
   data/                   fichiers générés par le script (non versionnés) ; data/fiches/ : historiques par département
 outils/plans/             import des plans de secteurs publiés en image (lancé à la main) : calage.py, calage.html, zones.py, rattacher.py, validation.html, secteurs.py ; publier.py met les pages calage.html et validation.html et les plans rangés en ligne sur le site (outils/plans/, plans/) (voir outils/plans/README.md)
-plans/                    plans image rangés : <code INSEE>-<ville>/<niveau>-<rentrée>/ avec l'image, plan.json (source), calage.json, zones, écoles, validation et secteurs validés
+plans/                    plans image rangés : <code INSEE>-<ville>/<niveau>-<rentrée>/ avec l'image, plan.json (source), calage.json, zones, écoles, validation et secteurs validés (secteurs.geojson, publié par pipeline/secteurs_ecoles.py)
 tests/verifier_plans.py   test des outils des plans image (workflow « Outils des plans image »)
 .github/workflows/        construction et publication automatiques ; outils-plans.yml : test des outils des plans image
 ```

@@ -32,6 +32,8 @@ if (nav && titres.length >= 3) {
       const b = secteursEcoles[s.ville.fichier] || {};
       const notes = [...new Set((s.ville.niveaux || []).map((n) => (b[n] || {}).annee ? `année scolaire ${b[n].annee}`
         : (b[n] || {}).maj && (b[n].maj !== String(s.mise_a_jour || "").slice(0, 10)) ? `zones datées du ${date(b[n].maj)}` : null).filter(Boolean))];
+      // Plan publié en image : secteurs tracés par le site d'après le plan (outils/plans/), date du tracé.
+      if (s.ville.methode === "plan") notes.push(`plan image de la rentrée ${s.ville.rentree}, secteurs tracés d'après le plan${s.ville.trace_le ? ` le ${date(s.ville.trace_le)}` : ""} ; la mairie fait foi`);
       return notes.join(", ");
     };
     // Page Écoles : une ligne par ville (secteurs par niveau, date, couverture), lue dans meta.json.

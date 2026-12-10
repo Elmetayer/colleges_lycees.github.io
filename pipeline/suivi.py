@@ -326,6 +326,35 @@ def ligne_ville(r: dict, info: dict, t: dict, meta: dict) -> dict:
     return r
 
 
+def ligne_plan(s: dict, meta: dict) -> dict:
+    """Ligne d'un plan publié en image (secteurs tracés avec outils/plans/, rangés dans le dépôt) : rien n'est téléchargé
+    au build, la ligne dit d'où vient le plan, quand il a été tracé et ce que donne le rattachement aux écoles."""
+    v = s["ville"]
+    bloc = ((meta.get("ecoles") or {}).get("secteurs") or {}).get(v.get("fichier")) or {}
+    r = {"cle": s["cle"], "titre": f"{v.get('ville')} · " + re.sub(r"\s*\([^)]*\)\s*$", "", s.get("titre") or s["cle"]),
+         "producteur": f"{producteur(s.get('page'))} · {v.get('source')}, {v.get('licence')}", "page": s.get("page"),
+         "lignes": None, "lignes_precedentes": None, "mise_a_jour": s.get("mise_a_jour"), "telecharge_le": s.get("mise_a_jour"),
+         "etat": "ok", "ville": v.get("ville"),
+         "details": [["Méthode", f"plan publié en image, calé et découpé avec outils/plans/, validé à la main ({v.get('dossier')})"],
+                     ["Plan", f"rentrée {v.get('rentree')}, récupéré le {fr_date(s.get('mise_a_jour'))}, secteurs tracés le {fr_date(v.get('trace_le'))}"],
+                     ["Mention", "tracé d'après le plan de la Ville ; la mairie fait foi"]]}
+    parts = []
+    for n in [n for n in NOMS_NIV if n in (v.get("niveaux") or [])]:
+        c = bloc.get(n) or {}
+        parts.append(f"{nombre(c.get('secteurs'))} secteurs {NOMS_NIV[n]}, année {c.get('annee')}")
+        r["details"].append([f"Rattachement ({NOMS_NIV[n]})", f"{pourcent(c.get('rattachement'))} des secteurs avec une école de l'annuaire"
+                             + (f" ; écoles du plan absentes de l'annuaire : {', '.join(c['non_rattachees'][:8])}" if c.get("non_rattachees") else ""),
+                             "" if (c.get("rattachement") or 0) >= 0.95 else "attention"])
+        absentes = c.get("absentes") or []
+        r["details"].append([f"Couverture ({NOMS_NIV[n]})", f"{pourcent(c.get('couverture'))} des écoles publiques de la ville ont un secteur"
+                             + (f" ; sans secteur : {', '.join(a.split(' ', 1)[-1] for a in absentes[:6])}" if absentes else "")])
+    if not bloc:
+        r["etat"] = "ko"
+        r["details"].append(["Effet sur la carte", "secteurs de cette ville absents de cette mise à jour", "alerte"])
+    r["carte"] = ", ".join(parts) if bloc else "absent de cette mise à jour"
+    return r
+
+
 def rapport(site: Path, statut: str) -> dict:
     data = site / "data"
     tele = lire(data / "telechargements.json") or []
@@ -338,6 +367,10 @@ def rapport(site: Path, statut: str) -> dict:
         if t["cle"] in villes:
             r = ligne_ville(r, villes[t["cle"]], t, meta)
         groupes["secteurs_ecoles" if t["cle"] in villes else groupe_de(t["cle"])].append(r)
+    # Plans publiés en image (aucun téléchargement) : une ligne par plan, d'après meta.json.
+    for src in meta.get("sources") or []:
+        if (src.get("ville") or {}).get("methode") == "plan":
+            groupes["secteurs_ecoles"].append(ligne_plan(src, meta))
     # Secteurs des écoles rangés par ville, puis secteurs avant positions des écoles, élémentaires avant maternelles.
     groupes["secteurs_ecoles"].sort(key=lambda r: (r.get("ville") or "", "ecoles" in r["cle"] and r["cle"].startswith("ecoles_"), "mater" in r["cle"]))
     if meta:
