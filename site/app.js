@@ -1194,7 +1194,7 @@
     // Secteur de l'école (villes qui publient les secteurs de leurs écoles).
     const infoSect = infoSecteursEcole(p);
     if (p.secteur === "public" && infoSect) {
-      const niveaux = niveauxSecteur(p);
+      const niveaux = niveauxSecteur(p).filter((n) => niveauxCouverts(infoSect).includes(n));
       // École primaire hors Paris : souvent seule la partie élémentaire a un secteur à son nom (une maternelle voisine
       // a le secteur maternelle) ; on ne signale alors pas l'absence de secteur maternelle.
       const trouves = niveaux.filter((niv) => zoneDeLEcole(p.uai, niv));
@@ -1205,7 +1205,7 @@
         if (!z) { liens.push({ titre, detail: `Pas de secteur trouvé pour cette école dans les données de ${infoSect.par || "la " + infoSect.source} (${periodeSecteurs(infoSect, niv)}).` }); return; }
         const autres = zoneUais(z).filter((u) => u !== p.uai).map((u) => (ecolesParUai.get(u) || { properties: { nom: u } }).properties.nom);
         liens.push({ titre, texte: "Voir le secteur sur la carte", zone: z, niveau: niv,
-          detail: (autres.length ? `Secteur commun avec ${autres.join(", ")}. ` : "") + `${infoSect.source}, ${periodeSecteurs(infoSect, niv)}` });
+          detail: (autres.length ? `Secteur commun avec ${autres.join(", ")}. ` : "") + `${infoSect.source}, ${periodeSecteurs(infoSect, niv)}${mentionSecteurs(infoSect)}` });
       });
     }
     // Zone déduite de l'annuaire (seule école publique de la commune, regroupement pédagogique) : hors des villes
@@ -1575,13 +1575,18 @@
       ? " Dans ce département, les secteurs sont reconstitués à partir d'adresses moins complètes (OpenStreetMap, en attendant le retour de la Base Adresse Nationale) : ils sont moins précis."
       : "";
     // Écoles de secteur (villes qui publient les secteurs de leurs écoles).
-    const depEcoles = depsSecteursEcolesAuPoint(a.coord)[0];
+    // Ville de l'adresse : celle dont une zone contient l'adresse, sinon la première dont l'emprise la contient.
+    const idsIci = depsSecteursEcolesAuPoint(a.coord);
+    const zoneIci = ["maternelle", "elementaire"].map((niv) => zoneEcoleAuPoint(a.coord, niv, false)).find((z) => z && idsIci.includes(z.properties.fichier));
+    const depEcoles = zoneIci ? zoneIci.properties.fichier : idsIci[0];
     let infoEcoles = depEcoles ? indexSecteursEcoles[depEcoles] : null;
     const ecolesSecteur = [];
     if (infoEcoles) ["maternelle", "elementaire"].forEach((niv) => {
+      // Niveau sans secteurs publiés dans cette ville : signalé, sans chercher de zone.
+      if (!niveauxCouverts(infoEcoles).includes(niv)) { ecolesSecteur.push({ niv, nonCouvert: true, ecoles: [] }); return; }
       const z = zoneEcoleAuPoint(a.coord, niv, false);
-      const uais = z ? zoneUais(z) : [];
-      ecolesSecteur.push({ niv, zone: Boolean(z), commun: uais.length > 1, ecoles: uais.map((u) => ecolesParUai.get(u)).filter(Boolean) });
+      const uais = z && (!z.properties.fichier || z.properties.fichier === depEcoles) ? zoneUais(z) : [];
+      ecolesSecteur.push({ niv, zone: uais.length > 0, commun: uais.length > 1, ecoles: uais.map((u) => ecolesParUai.get(u)).filter(Boolean) });
     });
     // Adresse dans l'emprise d'une ville mais hors de ses secteurs (commune voisine) : pas de bloc.
     if (infoEcoles && infoEcoles.communes && !ecolesSecteur.some((s) => s.zone)) infoEcoles = null;
@@ -1596,9 +1601,12 @@
         ${ecolesSecteur.map((s) => (s.ecoles.length ? s.ecoles.map((e) => `<li class="secteur-adresse"><button type="button" data-ecole="${e.properties.uai}">
           <span><span class="etiquette">${s.commun ? `Secteur ${NOMS_NIVEAU[s.niv]} commun` : `École ${NOMS_NIVEAU[s.niv]} de secteur`}</span><br>${echapper(e.properties.nom)}<small>${echapper(e.properties.commune)}</small></span>
           <span class="distance">${distance(distanceKm(a.coord, e.geometry.coordinates))}</span></button></li>`).join("")
+          : s.nonCouvert ? `<li class="info-secteur">Secteurs ${NOMS_NIVEAU[s.niv]}s non disponibles pour cette ville : renseignez-vous auprès de la mairie.</li>`
           : `<li class="info-secteur">Aucun secteur ${NOMS_NIVEAU[s.niv]} trouvé pour cette adresse.</li>`)).join("")}
       </ul>
-      <p class="avertissement">${ecolesSecteur.some((s) => s.commun) ? "Secteur commun : l'enfant est inscrit dans l'une de ces écoles. " : ""}Secteurs publiés par ${echapper(infoEcoles.par || "la " + infoEcoles.source)} (${echapper(periodeSecteurs(infoEcoles))}). Pour l'inscription, la réponse qui fait foi est celle de la mairie.</p>
+      <p class="avertissement">${ecolesSecteur.some((s) => s.commun) ? "Secteur commun : l'enfant est inscrit dans l'une de ces écoles. " : ""}${infoEcoles.methode === "plan"
+        ? `${echapper(infoEcoles.source)}, ${echapper(periodeSecteurs(infoEcoles))} : ${echapper(infoEcoles.mention || "tracé d'après le plan de la Ville ; la mairie fait foi")}.`
+        : `Secteurs publiés par ${echapper(infoEcoles.par || "la " + infoEcoles.source)} (${echapper(periodeSecteurs(infoEcoles))}). Pour l'inscription, la réponse qui fait foi est celle de la mairie.`}</p>
       <h3>Collèges</h3>` : blocEcolesCommune(a, distance);
     $("fiche-contenu").innerHTML = `
       <h2 id="fiche-nom">${echapper(a.libelle)}</h2>
@@ -1877,6 +1885,8 @@
         fetch(`data/secteurs-ecoles/${encodeURIComponent(id)}.geojson`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
         chargerEcolesDep(info.dep || id),
       ]).then(([geo]) => {
+        // Fichier d'origine de chaque zone : les emprises de deux villes voisines se recouvrent (Paris, Boulogne-Billancourt).
+        geo.features.forEach((f) => { f.properties.fichier = id; });
         secteursEcoles.features.push(...enrichirZonesEcoles(geo.features));
         const src = carte.getSource("secteurs-ecoles");
         if (src) src.setData(secteursEcoles);
@@ -1929,10 +1939,16 @@
       + " D'après l'annuaire de l'Éducation nationale ; un hameau peut dépendre d'une autre école, la mairie fait foi.";
   }
   // Fichier de secteurs qui couvre une école (même département, et commune couverte).
+  // Une ville peut ne couvrir qu'un niveau (index.json : niveaux ; Boulogne-Billancourt, maternelles seulement) : une
+  // école dont aucun niveau n'est couvert est traitée comme dans une ville sans secteurs publiés.
+  const niveauxCouverts = (info) => info.niveaux || ["maternelle", "elementaire"];
   function infoSecteursEcole(p) {
-    const id = idsSecteursEcoles(p.dep).find((i) => !indexSecteursEcoles[i].communes || indexSecteursEcoles[i].communes.includes(p.commune));
+    const id = idsSecteursEcoles(p.dep).find((i) => (!indexSecteursEcoles[i].communes || indexSecteursEcoles[i].communes.includes(p.commune))
+      && niveauxSecteur(p).some((n) => niveauxCouverts(indexSecteursEcoles[i]).includes(n)));
     return id ? indexSecteursEcoles[id] : null;
   }
+  // Secteurs tracés d'après un plan publié en image (outils/plans/) : mention à montrer avec la source.
+  const mentionSecteurs = (info) => (info.methode === "plan" ? ` : ${info.mention || "tracé d'après le plan de la Ville ; la mairie fait foi"}` : "");
   const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   // Date par niveau quand elle diffère (Tours : élémentaires 2026, maternelles 2022-2023), sinon la plus récente.
   function periodeSecteurs(info, niv) {

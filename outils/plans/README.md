@@ -8,10 +8,10 @@ quatre étapes :
 2. **Zones** : segmentation des aplats de couleur et vectorisation en polygones.
 3. **Validation** : rattachement des zones aux écoles de l'annuaire, vérification et
    ajustement manuel du découpage, secteurs validés.
-4. Intégration au site comme les autres villes. *(à venir)*
+4. **Publication** : le site lit les secteurs validés comme ceux des autres villes.
 
 Ces outils se lancent à la main, une fois par plan. Le build de la carte ne traite
-jamais d'image : il lira le résultat validé, versionné dans `plans/`.
+jamais d'image : il lit le résultat validé, versionné dans `plans/`.
 
 ## Un dossier par plan
 
@@ -174,6 +174,35 @@ secteur, avec les UAI et noms de ses écoles et son statut. Il refuse une zone s
 une école dans deux zones ou une image des zones qui ne correspond pas au plan ; il
 signale les écoles sans secteur et les zones non validées (`complet` vaut vrai quand
 tout est validé).
+
+## Étape 4 : publier sur le site
+
+Le site lit `secteurs.geojson` au build, sans rien télécharger ni retraiter
+(`pipeline/secteurs_ecoles.py`, fonction `construire_plan`). Pour publier une
+ville, déclarer ses plans dans `VILLES` avec la clé `plans` (dossiers relatifs
+à `plans/`) à la place des jeux open data :
+
+```python
+"92-boulogne-billancourt": {
+    "dep": "92", "communes": ["Boulogne-Billancourt"], "source": "Ville de Boulogne-Billancourt",
+    "licence": "plan publié sur le site de la Ville", "plans": ["92012-boulogne-billancourt/maternelle-2024"],
+},
+```
+
+- Un plan sans `secteurs.geojson` (pas encore validé) n'est pas publié ; un
+  plan dont `complet` est faux est refusé et signalé dans les problèmes du build.
+- Les UAI du fichier sont gardés s'ils sont toujours des écoles publiques de
+  l'annuaire ; les contrôles du site (rattachement, couverture, cohérence :
+  école située dans son secteur à 150 m près) s'appliquent comme pour les
+  autres villes.
+- Seuls les niveaux des plans rangés sont couverts (`niveaux` dans
+  `index.json`) : ailleurs la fiche indique que les secteurs de ce niveau ne
+  sont pas disponibles. L'année affichée est celle de la rentrée du plan.
+- La fiche porte la mention « tracé d'après le plan de la Ville ; la mairie
+  fait foi » ; la page Suivi a une ligne par plan, les pages Sources et Écoles
+  le citent avec la page de la Ville.
+- Un nouveau plan (rentrée suivante) : nouveau dossier, refaire les étapes
+  1 à 3, puis remplacer le dossier dans `plans`.
 
 ## Format de calage.json
 

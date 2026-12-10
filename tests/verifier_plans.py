@@ -468,6 +468,85 @@ def test_secteurs_controles(contour=None):
                  f"secteurs.py : zone sans école et école en double refusées ({pb})")
 
 
+def ecoles_annuaire(dossier):
+    """Tableau des écoles comme pipeline/ecoles.py le donne (uai, nom, niveau, secteur, dep, commune, lon, lat),
+    d'après ecoles.json du plan : de quoi faire tourner pipeline/secteurs_ecoles.py sans télécharger l'annuaire."""
+    import pandas as pd
+    meta = json.loads((dossier / "plan.json").read_text(encoding="utf-8"))
+    ecoles = json.loads((dossier / "ecoles.json").read_text(encoding="utf-8"))["ecoles"]
+    niveau = lambda e: "primaire" if e["maternelle"] and e["elementaire"] else "maternelle" if e["maternelle"] else "elementaire"
+    return pd.DataFrame([{"uai": e["uai"], "nom": e["nom"], "niveau": niveau(e), "secteur": "public", "dep": meta["commune"][:2],
+                          "commune": meta["ville"], "lon": e["lon"], "lat": e["lat"]} for e in ecoles])
+
+
+def test_integration_site(contour=None, reseau=False):
+    """Étape 4 : les plans déclarés dans pipeline/secteurs_ecoles.py (VILLES, clé « plans ») existent et correspondent
+    à leur ville ; un plan validé est publié (zones, UAI, contrôles, index, sources) ; un plan absent ou incomplet ne
+    l'est pas. Le plan rangé est d'abord validé d'office (copie) pour tester la chaîne avant la validation à la main."""
+    import shutil
+    import secteurs as SE  # outils/plans/secteurs.py (pipeline/ a aussi un secteurs.py : ajouté après)
+    sys.path.append(str(RACINE / "pipeline"))
+    import secteurs_ecoles as S
+    villes = {vid: v for vid, v in S.VILLES.items() if v.get("plans")}
+    verifier(bool(villes), f"secteurs_ecoles.VILLES : villes à plans {sorted(villes)}")
+    verifier(all(not k.startswith("secteurs_" + vid.split("-", 1)[1]) for vid in villes for k in S.sources()),
+             "secteurs_ecoles.sources() : rien à télécharger pour les villes à plans")
+    for vid, v in villes.items():
+        for rel in v["plans"]:
+            dossier = S.PLANS / rel
+            meta = json.loads((dossier / "plan.json").read_text(encoding="utf-8"))
+            verifier(meta["commune"][:2] == v["dep"] and meta["ville"] in v["communes"] and meta["source"] == v["source"],
+                     f"{vid} : plan {rel} de la même ville ({meta['commune']} {meta['ville']}, {meta['source']})")
+            df = ecoles_annuaire(dossier)
+            log = lambda *_: None
+            if (dossier / "secteurs.geojson").exists():
+                pb = []
+                res = S.construire_plan(vid, v, df, pb, log)
+                verifier(res is not None and not pb, f"{vid} : plan validé {rel} publié ({pb})")
+                if res:
+                    for niv in res[1]["niveaux"]:
+                        c = res[1][niv]
+                        verifier(c["rattachement"] >= 0.95 and c["couverture"] >= 0.9 and c["coherence"] >= 0.9,
+                                 f"{vid} {niv} : contrôles du site {{rattachement {c['rattachement']}, couverture {c['couverture']}, cohérence {c['coherence']}}}")
+            if not (contour or reseau):
+                continue
+            with tempfile.TemporaryDirectory() as tmp:
+                racine = Path(tmp)
+                copie = racine / rel
+                shutil.copytree(dossier, copie)
+                (copie / "secteurs.geojson").unlink(missing_ok=True)
+                pb = []
+                verifier(S.construire_plan(vid, v, df, pb, log, racine) is None and not pb, f"{vid} : plan non validé non publié, sans erreur")
+                val = json.loads((copie / "validation.json").read_text(encoding="utf-8"))
+                for z in val["zones"]:
+                    z["statut"] = "valide"
+                (copie / "validation.json").write_text(json.dumps(val), encoding="utf-8")
+                fc, pbs, _ = SE.construire(copie, contour)
+                verifier(fc is not None and fc["complet"] and not pbs, f"{vid} : secteurs.py sur le plan validé d'office ({pbs})")
+                if not fc:
+                    continue
+                (copie / "secteurs.geojson").write_text(json.dumps(fc), encoding="utf-8")
+                res = S.construire_plan(vid, v, df, pb, log, racine)
+                verifier(res is not None and not pb, f"{vid} : plan validé publié ({pb})")
+                if not res:
+                    continue
+                feats, m = res
+                verifier(len(feats) == len(fc["features"]) and all(f["properties"]["uais"] for f in feats)
+                         and all(f["properties"]["niveau"] in m["niveaux"] for f in feats),
+                         f"{vid} : {len(feats)} zones publiées, toutes rattachées à une école")
+                c = m[m["niveaux"][0]]
+                verifier(c["rattachement"] == 1.0 and c["couverture"] >= 0.9 and c["coherence"] >= 0.9 and c["annee"] == f"{meta['rentree']}-{meta['rentree'] + 1}",
+                         f"{vid} : contrôles {{rattachement {c['rattachement']}, couverture {c['couverture']}, cohérence {c['coherence']}, année {c['annee']}}}")
+                verifier(m["methode"] == "plan" and "la mairie fait foi" in m["mention"], f"{vid} : mention « {m['mention']} »")
+                src = S.sources_plans({vid: dict(m, source=v["source"], licence=v["licence"], ville=v["communes"][0])})
+                verifier(len(src) == 1 and src[0]["ville"]["methode"] == "plan" and src[0]["ville"]["niveaux"] == m["niveaux"] and src[0]["page"],
+                         f"{vid} : source décrite pour les pages Sources et Suivi ({src[0]['cle'] if src else '—'})")
+                fc["complet"] = False
+                (copie / "secteurs.geojson").write_text(json.dumps(fc), encoding="utf-8")
+                pb = []
+                verifier(S.construire_plan(vid, v, df, pb, log, racine) is None and pb, f"{vid} : plan incomplet refusé ({pb})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--reseau", action="store_true")
@@ -481,6 +560,7 @@ def main():
     test_zones_synthetique()
     test_plans(args.reseau or bool(args.contour), args.contour, args.sortie, annuaire=args.reseau)
     test_secteurs_controles(args.contour)
+    test_integration_site(args.contour, args.reseau)
     if args.navigateur:
         test_navigateur(args.maplibre)
         test_validation(args.maplibre, args.contour)
