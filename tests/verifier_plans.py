@@ -278,7 +278,8 @@ def relire_ecoles(nom, dossier, meta, sortie):
 
 # ------------------------------------------------------------------ page de calage
 
-def test_navigateur(maplibre=None):
+def test_navigateur(maplibre=None, racine=RACINE):
+    """Page de calage, servie depuis le dépôt ou depuis le site publié (publier.py : mêmes chemins)."""
     from playwright.sync_api import sync_playwright
     dossier = plans()[0]
     image = dossier / "plan.jpg"
@@ -287,7 +288,7 @@ def test_navigateur(maplibre=None):
     class Silencieux(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
-    serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencieux, directory=str(RACINE)))
+    serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencieux, directory=str(racine)))
     threading.Thread(target=serveur.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{serveur.server_port}/outils/plans/calage.html"
     erreurs = []
@@ -349,7 +350,7 @@ def test_navigateur(maplibre=None):
     verifier(not erreurs, f"page : aucune erreur JavaScript{' (' + ' ; '.join(erreurs) + ')' if erreurs else ''}")
 
 
-def test_validation(maplibre=None, contour=None):
+def test_validation(maplibre=None, contour=None, racine=RACINE):
     """Page de validation : recoupe, fusion annulée, pinceau, écoles, validation, enregistrement, puis
     secteurs.py sur les fichiers enregistrés."""
     import shutil
@@ -364,7 +365,7 @@ def test_validation(maplibre=None, contour=None):
     class Silencieux(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
-    serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencieux, directory=str(RACINE)))
+    serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencieux, directory=str(racine)))
     threading.Thread(target=serveur.serve_forever, daemon=True).start()
     erreurs = []
     with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
@@ -468,6 +469,41 @@ def test_secteurs_controles(contour=None):
                  f"secteurs.py : zone sans école et école en double refusées ({pb})")
 
 
+def test_site_publie(maplibre=None, contour=None):
+    """Pages publiées sur le site par publier.py : mêmes tests que dans le dépôt, plus la liste des plans
+    (validation.html sans ?plan)."""
+    import publier
+    from playwright.sync_api import sync_playwright
+    with tempfile.TemporaryDirectory() as tmp:
+        site = Path(tmp)
+        n = publier.publier(site)
+        index = json.loads((site / "plans" / "index.json").read_text(encoding="utf-8"))
+        verifier(n["plans"] == len(plans()) and all((site / p["dossier"] / "plan.json").exists() for p in index),
+                 f"publier.py : pages et {n['plans']} plan(s) copiés dans le site")
+        print("--- pages servies depuis le site publié")
+        test_navigateur(maplibre, site)
+        test_validation(maplibre, contour, site)
+
+        class Silencieux(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+        serveur = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silencieux, directory=str(site)))
+        threading.Thread(target=serveur.serve_forever, daemon=True).start()
+        with sync_playwright() as p:
+            nav = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
+            page = nav.new_page()
+            if maplibre:
+                page.route("https://unpkg.com/maplibre-gl@*/dist/**",
+                           lambda r: r.fulfill(path=str(Path(maplibre) / r.request.url.rsplit("/", 1)[1])))
+            page.goto(f"http://127.0.0.1:{serveur.server_port}/outils/plans/validation.html")
+            page.wait_for_selector("ul.plans a", timeout=15000)
+            liens = page.eval_on_selector_all("ul.plans a", "l => l.map((a) => a.getAttribute('href'))")
+            verifier(len(liens) == sum(1 for p in index if p["zones"]) and all(x.startswith("?plan=plans%2F") for x in liens),
+                     f"validation.html sans ?plan : liste des plans publiés ({liens})")
+            nav.close()
+        serveur.shutdown()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--reseau", action="store_true")
@@ -484,6 +520,7 @@ def main():
     if args.navigateur:
         test_navigateur(args.maplibre)
         test_validation(args.maplibre, args.contour)
+        test_site_publie(args.maplibre, args.contour)
     print(f"\n{len(echecs)} échec(s)")
     return 1 if echecs else 0
 
