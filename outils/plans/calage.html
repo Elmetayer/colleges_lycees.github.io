@@ -3,11 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
   <title>Calage d'un plan de secteurs</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
   <style>
-    @font-face { font-family: "Roboto"; font-weight: 100 900; src: url("../../site/polices/roboto-latin-wght-normal.woff2") format("woff2-variations"); }
+    @font-face { font-family: "Roboto"; font-weight: 100 900; src: url("../../polices/roboto-latin-wght-normal.woff2") format("woff2-variations"), url("../../site/polices/roboto-latin-wght-normal.woff2") format("woff2-variations"); }
     :root { --encre: #1e2f6b; --encre-douce: #56648f; --papier: #fbfcfe; --trait: #c9cede; --erreur: #d2453a; --ok: #2f7d4f; --attente: #e8590c; }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; }
@@ -31,6 +30,8 @@
     .loin { color: var(--erreur); font-weight: 600; }
     #controle { color: var(--encre-douce); margin: .3rem 0 0; }
     .opacite { display: flex; gap: .3rem; align-items: center; }
+    .apropos { color: var(--encre-douce); font-size: 12px; margin: .4rem 0 0; }
+    .apropos a { color: inherit; }
   </style>
 </head>
 <body>
@@ -54,6 +55,7 @@
       <tbody id="points"></tbody>
     </table>
     <p id="controle"></p>
+    <p class="apropos">Outil libre de <a href="../../index.html">Ma carte scolaire</a> : l'image et le calage restent sur votre ordinateur. Pour proposer le plan d'une ville qui ne publie ses secteurs qu'en image, envoyez la page de la ville et votre calage.json par le <a href="../../index.html#contact">formulaire de contact</a> ; les plans sont relus avant d'être ajoutés à la carte (<a href="../../documentation-ecoles.html#ecoles-plans">méthode</a>).</p>
   </footer>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="calage.js"></script>

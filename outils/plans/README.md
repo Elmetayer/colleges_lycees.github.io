@@ -13,6 +13,16 @@ quatre étapes :
 Ces outils se lancent à la main, une fois par plan. Le build de la carte ne traite
 jamais d'image : il lit le résultat validé, versionné dans `plans/`.
 
+## Pages en ligne
+
+Les pages `calage.html` et `validation.html` sont aussi publiées sur le site, aux
+mêmes chemins que dans le dépôt (`outils/plans/`), avec les plans rangés
+(`plans/…`, liste dans `plans/index.json`) : `python outils/plans/publier.py site`,
+lancé par le build. Tout le monde peut s'en servir ; les fichiers enregistrés
+restent sur l'ordinateur de chacun. Seuls les plans rangés dans le dépôt, après
+relecture, sont publiés sur la carte. `validation.html` sans `?plan=` liste les
+plans disponibles.
+
 ## Un dossier par plan
 
 ```

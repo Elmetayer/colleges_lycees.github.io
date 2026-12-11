@@ -2,7 +2,8 @@
 // de chaque zone, puis enregistrer zones.png (corrigé) et validation.json, que secteurs.py transforme en
 // secteurs.geojson. Les corrections se font sur l'image des zones (un numéro de zone par pixel du plan) :
 // fusionner, recouper par un trait, peindre au pinceau. Le pavage reste donc sans trou ni chevauchement.
-// Ouvrir avec ?plan=plans/<code INSEE>-<ville>/<niveau>-<rentrée> (dépôt servi par python -m http.server).
+// Ouvrir avec ?plan=plans/<code INSEE>-<ville>/<niveau>-<rentrée> (dépôt servi par python -m http.server, ou site :
+// publier.py copie la page et les plans aux mêmes chemins). Sans ?plan, la page liste les plans de plans/index.json.
 (() => {
   "use strict";
   const R = 6378137, FORMAT = 1, HISTOIRE_MAX = 30;
@@ -42,7 +43,18 @@
     return r.json();
   }
   async function charger() {
-    if (!plan) throw new Error("ajouter ?plan=plans/<code>-<ville>/<niveau>-<rentrée> à l'adresse");
+    if (!plan) {
+      // Sur le site : liste des plans publiés (plans/index.json, écrit par publier.py).
+      const r = await fetch("../../plans/index.json").catch(() => null);
+      const liste = r && r.ok ? await r.json() : null;
+      if (!liste) throw new Error("ajouter ?plan=plans/<code>-<ville>/<niveau>-<rentrée> à l'adresse");
+      const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const a = (p) => `<li><a href="?plan=${encodeURIComponent(p.dossier)}">${esc(p.ville)} : ${esc(p.titre || p.dossier)}</a>${p.valide ? " (secteurs validés, publiés sur la carte)" : ""}</li>`;
+      $("zones").innerHTML = `<p>Plans disponibles :</p><ul class="plans">${liste.filter((p) => p.zones).map(a).join("")}</ul>`;
+      const e = new Error("choisissez un plan");
+      e.liste = true;
+      throw e;
+    }
     const [meta, cal, zones, ecoles, valid] = await Promise.all([
       json("plan.json"), json("calage.json"), json("zones.geojson"), json("ecoles.json", true), json("validation.json", true)]);
     Object.assign(E, { meta, cal, inv: inverser(cal.affine), sha: cal.image.sha256 });
@@ -378,7 +390,10 @@
   // ------------------------------------------------------------ démarrage
   new ResizeObserver(redimensionner).observe(toile);
   charger().then(() => { cadrer(); majTout(); pret.donnees = true; demarrerCarte(); })
-    .catch((err) => { $("etat").className = "erreur"; $("etat").textContent = "Chargement impossible : " + err.message; });
+    .catch((err) => {
+      if (err.liste) { $("etat").textContent = "Choisissez un plan à vérifier."; return; }
+      $("etat").className = "erreur"; $("etat").textContent = "Chargement impossible : " + err.message;
+    });
 
   window.validationPlan = { E, fusionner, recouper, peindre, ajouterEcole, retirerEcole, valider, annuler, validationJSON, etiquettesPNG,
     versEcran, zoneEn, carte, nettoyer: () => { nettoyerZones(); majTout(); } };   // pour le test (tests/verifier_plans.py)
