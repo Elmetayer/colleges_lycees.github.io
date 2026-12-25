@@ -1,24 +1,24 @@
 {
  "version": 1,
- "genere_le": "2026-12-11T06:52:45+00:00",
+ "genere_le": "2026-12-25T19:14:14+00:00",
  "statut": "publie",
- "etat": "ok",
+ "etat": "partiel",
  "build": {
-  "passage": "48730185663",
-  "lien": "https://github.com/Elmetayer/colleges_lycees.github.io/actions/runs/48730185663",
-  "commit": "e69f889",
+  "passage": "51832478268",
+  "lien": "https://github.com/Elmetayer/colleges_lycees.github.io/actions/runs/51832478268",
+  "commit": "973d5dd",
   "evenement": "push",
   "branche": "main"
  },
  "compte": {
-  "ok": 29,
-  "partiel": 0,
+  "ok": 28,
+  "partiel": 1,
   "ko": 0
  },
  "chiffres": {
-  "colleges": 7268,
-  "lycees": 4466,
-  "ecoles": 46293,
+  "colleges": 7266,
+  "lycees": 4465,
+  "ecoles": 46292,
   "secteurs_departements": 84,
   "departements": 96,
   "villes_ecoles": [
@@ -43,11 +43,11 @@
      "titre": "Adresse et géolocalisation des établissements d'enseignement du premier et second degrés",
      "producteur": "data.education.gouv.fr",
      "page": "https://data.education.gouv.fr/explore/dataset/fr-en-adresse-et-geolocalisation-etablissements-premier-et-second-degre/",
-     "lignes": 63551,
+     "lignes": 63549,
      "lignes_precedentes": 63551,
-     "carte": "7 268 collèges, 4 466 lycées, 46 293 écoles",
-     "mise_a_jour": "2026-12-10T06:00:59.818000+00:00",
-     "telecharge_le": "2026-12-11T06:42:18+00:00",
+     "carte": "7 266 collèges, 4 465 lycées, 46 292 écoles",
+     "mise_a_jour": "2026-12-25T06:01:10.516000+00:00",
+     "telecharge_le": "2026-12-25T18:57:12+00:00",
      "etat": "ok",
      "details": [
       [
@@ -65,11 +65,11 @@
      "titre": "Annuaire de l'éducation (type de contrat, date d'ouverture, niveaux des écoles, éducation prioritaire)",
      "producteur": "data.education.gouv.fr",
      "page": "https://data.education.gouv.fr/explore/dataset/fr-en-annuaire-education/",
-     "lignes": 68550,
+     "lignes": 68549,
      "lignes_precedentes": 68550,
      "carte": "type de contrat, date d'ouverture, niveaux des écoles",
-     "mise_a_jour": "2026-12-11T06:01:32.325000+00:00",
-     "telecharge_le": "2026-12-11T06:42:22+00:00",
+     "mise_a_jour": "2026-12-25T06:01:46.291000+00:00",
+     "telecharge_le": "2026-12-25T18:57:20+00:00",
      "etat": "ok",
      "details": [
       [
@@ -91,7 +91,7 @@
      "lignes_precedentes": 26869,
      "carte": "6 613 collèges avec résultats au brevet",
      "mise_a_jour": "2026-08-03T09:55:18.316000+00:00",
-     "telecharge_le": "2026-12-11T06:42:25+00:00",
+     "telecharge_le": "2026-12-25T18:57:22+00:00",
      "etat": "ok",
      "details": [
       [
@@ -113,7 +113,7 @@
      "lignes_precedentes": 21061,
      "carte": "6 739 collèges avec IPS",
      "mise_a_jour": "2026-11-27T09:52:44.314000+00:00",
-     "telecharge_le": "2026-12-11T06:42:26+00:00",
+     "telecharge_le": "2026-12-25T18:57:23+00:00",
      "etat": "ok",
      "details": [
       [
@@ -135,7 +135,7 @@
      "lignes_precedentes": 369797,
      "carte": "6 728 collèges avec évaluations",
      "mise_a_jour": "2026-06-16T08:38:58.396000+00:00",
-     "telecharge_le": "2026-12-11T06:42:27+00:00",
+     "telecharge_le": "2026-12-25T18:57:43+00:00",
      "etat": "ok",
      "details": [
       [
@@ -157,7 +157,7 @@
      "lignes_precedentes": 32485,
      "carte": "2 359 lycées avec résultats",
      "mise_a_jour": "2026-06-10T10:17:27.564000+00:00",
-     "telecharge_le": "2026-12-11T06:42:44+00:00",
+     "telecharge_le": "2026-12-25T18:57:46+00:00",
      "etat": "ok",
      "details": [
       [
@@ -179,7 +179,7 @@
      "lignes_precedentes": 28258,
      "carte": "1 951 lycées avec résultats",
      "mise_a_jour": "2026-06-10T10:16:56.029000+00:00",
-     "telecharge_le": "2026-12-11T06:42:46+00:00",
+     "telecharge_le": "2026-12-25T18:57:48+00:00",
      "etat": "ok",
      "details": [
       [
@@ -201,7 +201,7 @@
      "lignes_precedentes": 10905,
      "carte": "3 446 lycées avec IPS",
      "mise_a_jour": "2026-11-27T09:36:19.220000+00:00",
-     "telecharge_le": "2026-12-11T06:42:49+00:00",
+     "telecharge_le": "2026-12-25T18:57:50+00:00",
      "etat": "ok",
      "details": [
       [
@@ -223,7 +223,7 @@
      "lignes_precedentes": 97080,
      "carte": "29 225 écoles avec IPS",
      "mise_a_jour": "2026-08-07T07:34:04.835000+00:00",
-     "telecharge_le": "2026-12-11T06:42:50+00:00",
+     "telecharge_le": "2026-12-25T18:57:53+00:00",
      "etat": "ok",
      "details": [
       [
@@ -245,7 +245,7 @@
      "lignes_precedentes": 143509,
      "carte": "45 193 écoles avec effectifs",
      "mise_a_jour": "2026-08-27T09:25:30.169000+00:00",
-     "telecharge_le": "2026-12-11T06:42:52+00:00",
+     "telecharge_le": "2026-12-25T18:58:00+00:00",
      "etat": "ok",
      "details": [
       [
@@ -266,8 +266,8 @@
      "lignes": 47148,
      "lignes_precedentes": 47148,
      "carte": "45 135 écoles avec taille des classes",
-     "mise_a_jour": "2026-06-16T07:12:44+00:00",
-     "telecharge_le": "2026-12-11T06:42:59+00:00",
+     "mise_a_jour": "2026-12-21T12:58:25.937000+00:00",
+     "telecharge_le": "2026-12-25T18:58:03+00:00",
      "etat": "ok",
      "details": [
       [
@@ -299,11 +299,11 @@
      "details": [
       [
        "Recalculés",
-       "30, 44, 76"
+       "11, 13, 35, 49, 54, 59, 62, 83, 92"
       ],
       [
        "Inchangés",
-       "81 départements, secteurs repris du calcul précédent"
+       "75 départements, secteurs repris du calcul précédent"
       ],
       [
        "Adresses",
@@ -350,8 +350,8 @@
      "lignes": 53,
      "lignes_precedentes": 53,
      "carte": "48 secteurs élémentaires, 50 secteurs maternelles ; zones du 03/07/2025",
-     "mise_a_jour": "2026-12-11T05:09:29+00:00",
-     "telecharge_le": "2026-12-11T06:43:26+00:00",
+     "mise_a_jour": "2026-12-25T05:21:52+00:00",
+     "telecharge_le": "2026-12-25T18:59:40+00:00",
      "etat": "ok",
      "details": [
       [
@@ -390,7 +390,7 @@
       ],
       [
        "Date des zones",
-       "03/07/2025 (date indiquée pour le fichier : 11/12/2026)"
+       "03/07/2025 (date indiquée pour le fichier : 25/12/2026)"
       ]
      ],
      "ville": "Bordeaux"
@@ -405,15 +405,25 @@
      "carte": "30 secteurs élémentaires, 32 secteurs maternelles ; zones du 01/02/2024",
      "mise_a_jour": "2026-07-13T12:00:43.626000+00:00",
      "telecharge_le": "2026-12-11T06:43:21+00:00",
-     "etat": "ok",
+     "etat": "partiel",
      "details": [
       [
        "Adresse lue",
        "https://opendata.clermontmetropole.eu/api/explore/v2.1/catalog/datasets/secteurs-scolaires-des-ecoles-vcf/exports/csv?delimiter=%3B&select=nom,type,modification_date,geo_shape"
       ],
       [
+       "Erreur",
+       "opendata.clermontmetropole.eu : HTTPSConnectionPool(host='opendata.clermontmetropole.eu', port=443): Max retries exceeded with url: /api/explore/v2.1/catalog/datasets/secteurs-scolaires-des-ecoles-vcf/exports/csv?delimiter=%3B&select=nom,type,modification_date,geo_shape (Caused by ResponseError('too many 429 error responses'))",
+       "alerte"
+      ],
+      [
        "Version précédente",
        "32 lignes"
+      ],
+      [
+       "Version réutilisée",
+       "téléchargée le 11/12/2026",
+       "attention"
       ],
       [
        "Rattachement (élémentaires)",
@@ -449,7 +459,7 @@
      "lignes_precedentes": 74,
      "carte": "69 secteurs élémentaires, 71 secteurs maternelles",
      "mise_a_jour": "2026-12-02T04:02:01.383000+00:00",
-     "telecharge_le": "2026-12-11T06:43:27+00:00",
+     "telecharge_le": "2026-12-25T18:59:41+00:00",
      "etat": "ok",
      "details": [
       [
@@ -494,7 +504,7 @@
      "lignes_precedentes": 31,
      "carte": "31 secteurs élémentaires",
      "mise_a_jour": "2026-03-21T02:00:13+00:00",
-     "telecharge_le": "2026-12-11T06:43:19+00:00",
+     "telecharge_le": "2026-12-25T18:58:18+00:00",
      "etat": "ok",
      "details": [
       [
@@ -526,7 +536,7 @@
      "lignes_precedentes": 33,
      "carte": "33 secteurs maternelles",
      "mise_a_jour": "2026-03-21T02:00:13+00:00",
-     "telecharge_le": "2026-12-11T06:43:20+00:00",
+     "telecharge_le": "2026-12-25T18:58:19+00:00",
      "etat": "ok",
      "details": [
       [
@@ -558,7 +568,7 @@
      "lignes_precedentes": 735,
      "carte": "369 secteurs élémentaires",
      "mise_a_jour": "2026-03-03T15:53:30+00:00",
-     "telecharge_le": "2026-12-11T06:43:06+00:00",
+     "telecharge_le": "2026-12-25T18:58:07+00:00",
      "etat": "ok",
      "details": [
       [
@@ -580,7 +590,7 @@
       ],
       [
        "Couverture (élémentaires)",
-       "96,6 % des écoles publiques de la ville ont un secteur ; sans secteur : E.E.PU BARBANEGRE EA 7 rue Barbanègre, E.E.PU CAMBON 28 rue Cambon, E.E.PU KUSS EA 8 rue Kuss, E.E.PU OURCQ EA 105 bis rue de l'Ourcq, E.E.PU PICPUS EA 56 rue de Picpus, E.E.PU SIMON BOLIVAR EA 119 avenue Simon Bolivar"
+       "96,6 % des écoles publiques de la ville ont un secteur ; sans secteur : E.E.PU BARBANEGRE EA 7 rue Barbanègre, E.E.PU CAMBON 28 rue Cambon, E.E.PU OURCQ EA 105 bis rue de l'Ourcq, E.E.PU TANGER EA 41 rue de Tanger, E.E.PU EUGENIE COTTON EB 16 rue Eugénie Cotton, E.E.A.PU PICPUS EB 56 rue de Picpus"
       ],
       [
        "Secteurs communs (élémentaires)",
@@ -598,7 +608,7 @@
      "lignes_precedentes": 783,
      "carte": "390 secteurs maternelles",
      "mise_a_jour": "2026-03-03T15:53:09+00:00",
-     "telecharge_le": "2026-12-11T06:43:14+00:00",
+     "telecharge_le": "2026-12-25T18:58:11+00:00",
      "etat": "ok",
      "details": [
       [
@@ -638,7 +648,7 @@
      "lignes_precedentes": 724,
      "carte": "positions des écoles, 100,0 % rattachées à l'annuaire",
      "mise_a_jour": "2026-03-03T15:58:03+00:00",
-     "telecharge_le": "2026-12-11T06:43:08+00:00",
+     "telecharge_le": "2026-12-25T18:58:08+00:00",
      "etat": "ok",
      "details": [
       [
@@ -661,7 +671,7 @@
      "lignes_precedentes": 719,
      "carte": "positions des écoles, 99,6 % rattachées à l'annuaire",
      "mise_a_jour": "2026-03-03T15:56:28+00:00",
-     "telecharge_le": "2026-12-11T06:43:16+00:00",
+     "telecharge_le": "2026-12-25T18:58:13+00:00",
      "etat": "ok",
      "details": [
       [
@@ -688,8 +698,8 @@
      "lignes": 20,
      "lignes_precedentes": 20,
      "carte": "20 secteurs élémentaires, 20 secteurs maternelles",
-     "mise_a_jour": "2026-11-25T00:01:10.369000+00:00",
-     "telecharge_le": "2026-12-11T06:43:25+00:00",
+     "mise_a_jour": "2026-12-25T00:01:11.827000+00:00",
+     "telecharge_le": "2026-12-25T18:59:38+00:00",
      "etat": "ok",
      "details": [
       [
@@ -730,7 +740,7 @@
      "lignes_precedentes": 50,
      "carte": "50 secteurs élémentaires",
      "mise_a_jour": "2026-10-01T17:02:12+00:00",
-     "telecharge_le": "2026-12-11T06:43:18+00:00",
+     "telecharge_le": "2026-12-25T18:58:14+00:00",
      "etat": "ok",
      "details": [
       [
@@ -766,7 +776,7 @@
      "lignes_precedentes": 59,
      "carte": "59 secteurs maternelles",
      "mise_a_jour": "2026-10-01T17:02:09+00:00",
-     "telecharge_le": "2026-12-11T06:43:18+00:00",
+     "telecharge_le": "2026-12-25T18:58:15+00:00",
      "etat": "ok",
      "details": [
       [
@@ -798,7 +808,7 @@
      "lignes_precedentes": 33,
      "carte": "33 secteurs élémentaires ; zones du 03/09/2026",
      "mise_a_jour": "2022-03-24T14:34:28+00:00",
-     "telecharge_le": "2026-12-11T06:43:23+00:00",
+     "telecharge_le": "2026-12-25T18:59:35+00:00",
      "etat": "ok",
      "details": [
       [
@@ -834,7 +844,7 @@
      "lignes_precedentes": 35,
      "carte": "35 secteurs maternelles ; zones du 06/12/2023",
      "mise_a_jour": "2022-03-24T14:34:28+00:00",
-     "telecharge_le": "2026-12-11T06:43:23+00:00",
+     "telecharge_le": "2026-12-25T18:59:37+00:00",
      "etat": "ok",
      "details": [
       [
@@ -870,7 +880,7 @@
      "lignes": null,
      "mise_a_jour": null,
      "telecharge_le": null,
-     "carte": "17 945 communes (élémentaires), 17 675 communes (maternelles)",
+     "carte": "17 945 communes (élémentaires), 17 674 communes (maternelles)",
      "etat": "ok",
      "details": [
       [
@@ -880,7 +890,7 @@
       ],
       [
        "Zones (élémentaires)",
-       "11 569 communes à une seule école publique (dont 1 472 en RPI concentré), 2 761 RPI dispersés sur 6 376 communes ; 1 165 408 élèves, 36,6 % des élèves du public"
+       "11 571 communes à une seule école publique (dont 1 471 en RPI concentré), 2 760 RPI dispersés sur 6 374 communes ; 1 165 408 élèves, 36,6 % des élèves du public"
       ],
       [
        "Hors de la règle (élémentaires)",
@@ -888,11 +898,11 @@
       ],
       [
        "Zones (maternelles)",
-       "11 360 communes à une seule école publique (dont 1 476 en RPI concentré), 2 730 RPI dispersés sur 6 315 communes ; 637 880 élèves, 35,0 % des élèves du public"
+       "11 361 communes à une seule école publique (dont 1 475 en RPI concentré), 2 729 RPI dispersés sur 6 313 communes ; 637 917 élèves, 35,0 % des élèves du public"
       ],
       [
        "Hors de la règle (maternelles)",
-       "2 575 communes à plusieurs écoles sans secteurs publiés ; 79 RPI dont une commune garde une autre école"
+       "2 574 communes à plusieurs écoles sans secteurs publiés ; 79 RPI dont une commune garde une autre école"
       ],
       [
        "Communes sans école publique",
@@ -1339,6 +1349,20 @@
    "ok": true
   },
   {
+   "libelle": "Secteurs des écoles, Paris, élémentaires : d'un seul tenant",
+   "valeur": 72.6,
+   "seuil": 50.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
+   "libelle": "Secteurs des écoles, Paris, maternelles : d'un seul tenant",
+   "valeur": 70.8,
+   "seuil": 50.0,
+   "unite": "%",
+   "ok": true
+  },
+  {
    "libelle": "Zones des communes, élémentaires : communes couvertes",
    "valeur": 17945,
    "seuil": 11000,
@@ -1354,7 +1378,7 @@
   },
   {
    "libelle": "Zones des communes, maternelles : communes couvertes",
-   "valeur": 17675,
+   "valeur": 17674,
    "seuil": 10000,
    "unite": "",
    "ok": true
@@ -1368,7 +1392,7 @@
   },
   {
    "libelle": "Écoles sur la carte",
-   "valeur": 46293,
+   "valeur": 46292,
    "seuil": 40000,
    "unite": "",
    "ok": true
@@ -1470,5 +1494,7 @@
  },
  "verification": "ok",
  "erreurs": [],
- "problemes": []
+ "problemes": [
+  "secteurs_clermont_secteurs_scolaires_des_ecoles_vcf : source injoignable (HTTPSConnectionPool(host='opendata.clermontmetropole.eu', port=443): Max retries exceeded with url: /api/explore/v2.1/catalog/datasets/secteurs-scolaires-des-ecoles-vcf/exports/csv?delimiter=%3B&select=nom,type,modification_date,geo_shape (Caused by ResponseError('too many 429 error responses'))) ; version téléchargée le 2026-12-11 réutilisée"
+ ]
 }
