@@ -74,6 +74,9 @@ COUVERTURE_ECOLES = {"ips": 23000, "eleves": 36000, "classe": 36000,
 # Secteurs des écoles de Paris (jalon 7b), valeurs du 15/11/2026 : rattachement des noms de la Ville aux UAI
 # 0,998 / 0,994 ; écoles publiques citées dans un secteur 0,963 / 0,989 ; écoles dans leur propre secteur 0,979 / 1.
 SECTEURS_ECOLES_MINIMUM = {"rattachement": 0.95, "couverture": 0.9, "coherence": 0.9}
+# Paris : part des secteurs d'un seul tenant. 0,11 et 0,09 dans les fichiers de la Ville (dessinés sans les rues), environ
+# 0,7 une fois les rues rendues aux secteurs (25/12/2026) ; le reste est vraiment séparé par un autre secteur ou un parc.
+PARIS_UN_SEUL_TENANT = 0.5
 # Zones des communes (jalon 7d). Diagnostic du 16/11/2026 : 11 602 communes à une seule élémentaire publique hors RPI
 # dispersé (1 001 398 élèves, 31,2 %) et 11 392 à une seule maternelle (543 417, 29,5 %), plus les communes des RPI
 # dispersés (2 844 regroupements) ; seuils à environ 70 % de ces valeurs.
@@ -239,6 +242,11 @@ def verifier_ecoles(data, contenus):
                     if not controle(f"Secteurs des écoles, {m.get('source', dep)}, {NIVEAUX_SECTEURS[niv]} : {k}",
                                     round((c.get(k) or 0) * 100, 1), round(mini * 100, 1), "%"):
                         erreurs.append(f"secteurs des écoles {dep} ({niv}) : {k} {c.get(k)} (au moins {mini} attendu)")
+        for niv in ("elementaire", "maternelle") if "75" in sect else ():
+            part = (sect["75"].get(niv) or {}).get("un_seul_tenant") or 0
+            if not controle(f"Secteurs des écoles, Paris, {NIVEAUX_SECTEURS[niv]} : d'un seul tenant",
+                            round(part * 100, 1), round(PARIS_UN_SEUL_TENANT * 100, 1), "%"):
+                avertissements.append(f"secteurs des écoles de Paris ({niv}) coupés par les rues : {part} d'un seul tenant (au moins {PARIS_UN_SEUL_TENANT} attendu)")
         if not zones:
             erreurs.append("secteurs des écoles annoncés dans meta.json mais aucun fichier secteurs-ecoles/*.geojson")
         for fid in sect:
