@@ -48,7 +48,6 @@ import unicodedata
 from datetime import date
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
@@ -325,6 +324,8 @@ def combler_rues(geoms: list) -> list:
     milieu (chaque point va à l'îlot le plus proche). Les îlots eux-mêmes ne changent pas, sauf les miettes.
     Un secteur reste en plusieurs morceaux quand un autre secteur, la Seine ou un grand parc les sépare vraiment.
     """
+    import geopandas as gpd  # ici seulement : les outils des plans image (outils/plans/) lisent ce module sans geopandas
+
     l93 = gpd.GeoSeries(geoms, crs=4326).to_crs(2154).buffer(0)
     zones = l93.to_numpy()
     ilots = shapely.union_all(zones)
