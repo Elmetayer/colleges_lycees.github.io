@@ -12,6 +12,7 @@ Paris (opendata.paris.fr, Ville de Paris, licence ODbL) :
   15/11/2026 : 33 écoles à plus de 50 m de leur point dans l'annuaire).
   Année montrée : la dernière publiée, sans dépasser la rentrée suivante (les familles préparent les
   inscriptions dès que la Ville publie les secteurs de la rentrée suivante, vers mars).
+  La Ville dessine les secteurs îlot par îlot, sans les rues : combler_rues les rend aux secteurs qui les bordent.
 
 Autres villes (VILLES) : un polygone par secteur, nommé d'après son école (« L. DE VINCI »),
 sans année scolaire (la date de mise à jour du jeu est montrée à la place). L'école est cherchée parmi les écoles
@@ -28,6 +29,7 @@ Renvoie le bloc "secteurs" de meta.json ecoles (un bloc par fichier), avec les c
   - coherence : Paris, part des secteurs à une seule école qui contiennent cette école (à 50 m près) ;
     autres villes, part des zones rattachées à une école précise (et non à toutes les écoles d'un quartier) ;
     plans, part des écoles citées situées dans leur secteur (à 150 m près)
+  - un_seul_tenant : Paris, part des secteurs d'un seul tenant une fois les rues rendues aux secteurs
 
 Villes qui publient leurs secteurs en image seulement (clé « plans » de VILLES, Boulogne-Billancourt) : le plan est
 calé, découpé et validé à la main hors ligne avec outils/plans/ (voir outils/plans/README.md), et le résultat est rangé
@@ -46,7 +48,10 @@ import unicodedata
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import shapely
+import shapely.errors
 from shapely.geometry import Point, mapping, shape
 
 PARIS = "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets"
@@ -55,6 +60,16 @@ COMPATIBLES = {"elementaire": {"elementaire", "primaire"}, "maternelle": {"mater
 # Simplification des contours (degrés, environ 2,5 m) et coordonnées au mètre : les fichiers de la Ville sont
 # très détaillés (3,8 Mo à 1 m de tolérance le 15/11/2026, pour un fichier chargé sur téléphone).
 TOLERANCE = 0.000025
+# Paris dessine ses secteurs îlot par îlot, sans les rues (17 % de la surface le 25/12/2026) : elles sont rendues aux
+# secteurs qui les bordent. Un vide est comblé jusqu'à LARGEUR_RUE mètres de large, ou jusqu'à PLACE m² s'il est entouré
+# d'îlots (places, squares) ; la Seine, les grands parcs et les cimetières restent hors secteur. PAS_BORD : distance (m) entre
+# les points pris sur les bords des îlots pour tracer le milieu des rues.
+LARGEUR_RUE = 80
+PLACE = 20000
+# MIETTE : un morceau détaché qui a moins de cette surface d'îlots (m², moins qu'un immeuble : bout de rue isolé ou
+# éclat du tracé) est rendu au secteur voisin.
+PAS_BORD = 5
+MIETTE = 50
 MOTS_VIDES = {"rue", "avenue", "av", "boulevard", "bd", "place", "pl", "square", "villa", "passage", "impasse", "allee",
               "cite", "quai", "places", "cours", "chemin", "sentier", "hameau", "rond", "point", "porte", "de", "du", "des", "la",
               "le", "les", "d", "l", "et", "a", "au", "aux", "bis", "ter", "b", "t", "elem", "mat", "poly"}
@@ -270,6 +285,89 @@ def zone(g, props: dict) -> dict:
     return {"type": "Feature", "geometry": {"type": g.geom_type, "coordinates": arrondir(mapping(g)["coordinates"])}, "properties": props}
 
 
+def boucher(g, a_boucher):
+    """Bouche les trous d'une surface pour lesquels a_boucher(trou) est vrai."""
+    return shapely.union_all([shapely.Polygon(p.exterior, [t for t in p.interiors if not a_boucher(shapely.Polygon(t))])
+                              for p in shapely.get_parts(g)])
+
+
+def croiser(a, b):
+    """Réunion des surfaces communes à a et b, deux à deux (calcul au centimètre)."""
+    return shapely.union_all([valide(g) for g in np.atleast_1d(shapely.intersection(a, b, grid_size=0.01))], grid_size=0.01)
+
+
+def rendre_miettes(zones: list, ilots) -> list:
+    """Donne chaque morceau détaché sans îlot (moins de MIETTE m²) au secteur avec lequel il partage le plus long bord."""
+    parts, rang = shapely.get_parts(np.array(zones), return_index=True)
+    aires = shapely.area(parts)
+    plus_grand = np.zeros(len(zones))
+    np.maximum.at(plus_grand, rang, aires)
+    baties = shapely.area(shapely.intersection(parts, ilots[rang], grid_size=0.01))
+    miette = (baties < MIETTE) & (aires < plus_grand[rang])
+    gardees, rang_gardees = parts[~miette], rang[~miette]
+    recues: dict[int, list] = {}
+    arbre = shapely.STRtree(gardees)
+    for m, k in zip(parts[miette], rang[miette]):
+        voisins = arbre.query(m.buffer(0.05), predicate="intersects")
+        if len(voisins):
+            bords = shapely.area(shapely.intersection(m.buffer(0.05), gardees[voisins]))
+            k = rang_gardees[voisins[bords.argmax()]]
+        # Le léger débord soude la miette malgré les arrondis au centimètre.
+        recues.setdefault(int(k), []).append(m.buffer(0.02))
+    return [shapely.union_all([*gardees[rang_gardees == k], *recues.get(k, [])]) for k in range(len(zones))]
+
+
+def combler_rues(geoms: list) -> list:
+    """Rend les rues aux secteurs qui les bordent, pour que chaque secteur soit d'un seul tenant (WGS84, un niveau).
+
+    Une rue entre deux îlots du même secteur lui revient entière ; entre deux secteurs, elle est partagée en son
+    milieu (chaque point va à l'îlot le plus proche). Les îlots eux-mêmes ne changent pas, sauf les miettes.
+    Un secteur reste en plusieurs morceaux quand un autre secteur, la Seine ou un grand parc les sépare vraiment.
+    """
+    import geopandas as gpd  # ici seulement : les outils des plans image (outils/plans/) lisent ce module sans geopandas
+
+    l93 = gpd.GeoSeries(geoms, crs=4326).to_crs(2154).buffer(0)
+    zones = l93.to_numpy()
+    ilots = shapely.union_all(zones)
+    # Fermeture : élargir puis rétrécir comble les vides étroits sans déborder autour de la ville.
+    demi = LARGEUR_RUE / 2
+    ville = boucher(ilots.buffer(demi).buffer(-demi), lambda trou: trou.area < PLACE)
+    vides = shapely.difference(ville, ilots)
+    bords = shapely.segmentize(shapely.boundary(zones), PAS_BORD)
+    points, rang = shapely.get_coordinates(bords, return_index=True)
+    # Un bord commun à deux secteurs donne deux fois le même point : un seul suffit.
+    points, premiers = np.unique(points.round(2), axis=0, return_index=True)
+    rang = rang[premiers]
+    cellules = shapely.get_parts(shapely.voronoi_polygons(shapely.multipoints(points)))
+    i_pt, i_cel = shapely.STRtree(cellules).query(shapely.points(points), predicate="intersects")
+    # Les vides forment un seul réseau de rues, très découpé : on le coupe en carreaux pour que le calcul reste court.
+    x0, y0, x1, y1 = vides.bounds
+    carreaux = [shapely.clip_by_rect(vides, x, y, x + 250, y + 250) for x in np.arange(x0, x1, 250) for y in np.arange(y0, y1, 250)]
+    carreaux = np.array([shapely.make_valid(c) for c in carreaux if not c.is_empty])
+    arbre = shapely.STRtree(carreaux)
+
+    def rues(g):
+        """Partie des vides située dans g (calcul au centimètre)."""
+        return croiser(g, carreaux[arbre.query(g, predicate="intersects")])
+
+    # D'abord les rues entre deux îlots d'un même secteur, quand un seul secteur y prétend : sans cela, le coin d'un
+    # secteur voisin à un carrefour suffirait à couper le secteur en deux.
+    internes = np.array([rues(z.buffer(demi).buffer(-demi)) for z in zones])
+    i, j = shapely.STRtree(internes).query(internes, predicate="intersects")
+    disputees = croiser(internes[i[i < j]], internes[j[i < j]])
+    internes = np.array([valide(g) for g in shapely.difference(internes, disputees, grid_size=0.01)])
+    arbre_int = shapely.STRtree(internes)
+    comblees = []
+    for k, z in enumerate(zones):
+        proches = rues(shapely.union_all(cellules[i_cel[rang[i_pt] == k]]))
+        autres = [n for n in arbre_int.query(proches, predicate="intersects") if n != k]
+        proches = valide(shapely.difference(proches, shapely.union_all(internes[autres]), grid_size=0.01))
+        comblees.append(shapely.union_all([z, internes[k], proches], grid_size=0.01))
+    # Les arrondis laissent des fentes d'un centimètre entre les morceaux réunis : on les bouche.
+    comblees = [boucher(valide(g), lambda trou: trou.buffer(-0.5).is_empty) for g in rendre_miettes(comblees, zones)]
+    return list(gpd.GeoSeries(comblees, crs=2154).to_crs(4326))
+
+
 def construire_paris(ecoles: pd.DataFrame, frames: dict, problemes: list) -> tuple[list, dict] | None:
     b = _outils()
     paris = ecoles[(ecoles["dep"] == "75") & (ecoles["secteur"] == "public")]
@@ -292,6 +390,7 @@ def construire_paris(ecoles: pd.DataFrame, frames: dict, problemes: list) -> tup
         c_libs = [b.pick(sec, rf"^lib_etab_{i}$") for i in range(1, 5)]
         c_geo = b.pick(sec, r"geo_shape")
         cites, noms_cites, nb_rattaches, dedans, seuls = set(), 0, 0, 0, 0
+        geoms, props = [], []
         for s in sec.itertuples(index=False):
             r = s._asdict()
             libs = [r[c].strip() for c in c_libs if isinstance(r[c], str) and r[c].strip()]
@@ -308,18 +407,38 @@ def construire_paris(ecoles: pd.DataFrame, frames: dict, problemes: list) -> tup
                 e = paris[paris["uai"] == uais[0]]
                 if len(e) and g.buffer(0.0005).contains(Point(e.iloc[0]["lon"], e.iloc[0]["lat"])):
                     dedans += 1
-            features.append(zone(g, {"niveau": niv, "uais": " ".join(uais), "commun": len(libs) > 1, "noms": " / ".join(libs)}))
+            geoms.append(g)
+            props.append({"niveau": niv, "uais": " ".join(uais), "commun": len(libs) > 1, "noms": " / ".join(libs)})
+        avant = sum(shapely.get_num_geometries(g) for g in geoms)
+        try:
+            comblees = combler_rues(geoms)
+        except shapely.errors.GEOSException as exc:
+            b.log(f"  ! rues non rendues aux secteurs {pluriel} de Paris, zones de la Ville gardées telles quelles : {exc}")
+            problemes.append(f"secteurs des écoles {pluriel} de Paris : rues non comblées ({exc})")
+            comblees = geoms
+        zones = [zone(g, p) for g, p in zip(comblees, props)]
+        features += zones
+        morceaux = [shapely.get_num_geometries(shape(f["geometry"])) for f in zones]
+        b.log(f"  {pluriel} : rues rendues aux secteurs, {avant} morceaux avant, {sum(morceaux)} après ; "
+              f"{sum(m == 1 for m in morceaux)} secteurs d'un seul tenant sur {len(morceaux)}")
         attendues = set(paris[paris["niveau"].isin(COMPATIBLES[niv])]["uai"])
         meta[niv] = {
             "annee": annee, "secteurs": len(sec), "communs": int(sum(1 for f in features if f["properties"]["niveau"] == niv and f["properties"]["commun"])),
             "rattachement": round(nb_rattaches / noms_cites, 3) if noms_cites else 0,
             "couverture": round(len(cites & attendues) / len(attendues), 3) if attendues else 0,
             "coherence": round(dedans / seuls, 3) if seuls else 0,
+            "un_seul_tenant": round(sum(int(m) == 1 for m in morceaux) / len(morceaux), 3) if morceaux else 0,
             "non_rattachees": rates[:20],
             "absentes": sorted(f"{u} {n}" for u, n in zip(paris["uai"], paris["nom"]) if u in attendues - cites)[:30],
         }
     meta["annee"] = meta["elementaire"]["annee"]
     return features, meta
+
+
+def valide(g):
+    """Géométrie réparée, réduite à ses surfaces."""
+    g = shapely.make_valid(g)
+    return shapely.union_all([p for p in shapely.get_parts(g) if p.geom_type in ("Polygon", "MultiPolygon")])
 
 
 def mots_nom(s: str) -> list[str]:
