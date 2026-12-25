@@ -159,6 +159,9 @@ def test_zones_synthetique():
     verifier(abs(c["couverture"] - 1) < 0.005 and c["chevauchement"] < 1e-4 and c["invalides"] == 0,
              f"plan fabriqué : pavage sans trou ni chevauchement ({c})")
     verifier(all(len(z["pictogrammes"]) == 1 for z in zs), "plan fabriqué : une école par zone")
+    # Limites calées sur la rue qui sépare les secteurs (colonne et ligne 210), hors des étiquettes.
+    ecart = max(min(abs(c - 210) for c in np.flatnonzero(np.diff(etiq[l, 60:360])) + 61) for l in list(range(50, 85)) + list(range(330, 370)))
+    verifier(ecart <= 3, f"plan fabriqué : limites à {ecart} pixels au plus du milieu de la rue")
     # Règle « pas de zone sans école » : sans le pictogramme du secteur D, D rejoint un voisin.
     etiq, zs, _ = zones.segmenter(im, commune, pictos=[p for p in pictos if not (p[0] > 210 and p[1] > 210)])
     verifier(len(zs) == 3 and all(z["pictogrammes"] for z in zs), f"plan fabriqué : zone sans école rattachée à un voisin ({len(zs)} zones)")
@@ -417,6 +420,15 @@ def test_validation(maplibre=None, contour=None, racine=RACINE):
         e1 = page.evaluate(f"(n) => {{ const E = {V}.E; for (let i = 0; i < E.etiq.length; i++) if (E.etiq[i] && E.etiq[i] !== n && E.etiq[i - 1] === n) return [i % E.W, Math.floor(i / E.W)]; }}", ids[0])
         page.evaluate(f"([c, l]) => {{ {V}.peindre(c, l, 3); {V}.nettoyer(); }}", e1)
         verifier(page.evaluate(f"([c, l]) => {V}.zoneEn(c, l)", e1) == ids[0], "validation : pinceau")
+        # Zone coupée : un coup de pinceau au milieu d'une autre zone est signalé ; repeint, l'avertissement disparaît.
+        coupees = lambda: page.locator(".marque.coupee").count()
+        verifier(coupees() == 0 and page.locator("#morceaux").is_hidden(), "validation : zones d'un seul tenant, pas d'avertissement")
+        cible = page.evaluate(f"(n) => {{ const V = {V}, E = V.E; for (let l = 10; l < E.H - 10; l++) for (let c = 10; c < E.W - 10; c++) {{ const z = V.zoneEn(c, l); if (z && z !== n && [-9, 9].every((d) => V.zoneEn(c + d, l) === z && V.zoneEn(c, l + d) === z && V.zoneEn(c + d, l + d) === z && V.zoneEn(c + d, l - d) === z)) return [c, l, z]; }} }}", ids[0])
+        peindre = lambda n: page.evaluate(f"([c, l, n]) => {{ {V}.E.choisie = n; {V}.peindre(c, l, 4); {V}.nettoyer(); }}", [cible[0], cible[1], n])
+        peindre(ids[0])
+        verifier(coupees() == 1 and "plusieurs morceaux" in page.locator("#morceaux").inner_text(), f"validation : zone en plusieurs morceaux signalée ({page.locator('#morceaux').inner_text()})")
+        peindre(cible[2])
+        verifier(coupees() == 0 and page.locator("#morceaux").is_hidden(), "validation : avertissement levé une fois le morceau rendu")
         # Écoles : retirer puis remettre ; une zone sans école ne se valide pas.
         u0 = page.evaluate(f"(n) => {V}.E.zones.get(n).uai[0]", ids[0])
         page.evaluate(f"([n, u]) => {V}.retirerEcole(n, u)", [ids[0], u0])

@@ -316,6 +316,27 @@
   function retirerEcole(n, uai) { memoriser(); const z = E.zones.get(n); z.uai = z.uai.filter((u) => u !== uai); z.statut = "propose"; majTout(); }
   function valider(n, oui) { const z = E.zones.get(n); if (oui && !z.uai.length) { majTout("Une zone sans école ne peut pas être validée.", "erreur"); return; } z.statut = oui ? "valide" : "propose"; if (oui) z.a_verifier = false; majTout(); }
 
+  // Nombre de morceaux de chaque zone (pixels voisins par un côté) : une zone doit être d'un seul tenant, mais un
+  // coup de pinceau ou la fusion de deux zones qui ne se touchent pas peut la couper.
+  function compterMorceaux() {
+    const vu = new Uint8Array(E.etiq.length), pile = new Int32Array(E.etiq.length), nb = new Map();
+    for (let i = 0; i < E.etiq.length; i++) {
+      const n = E.etiq[i];
+      if (!n || vu[i]) continue;
+      nb.set(n, (nb.get(n) || 0) + 1);
+      let h = 0; pile[h++] = i; vu[i] = 1;
+      while (h) {
+        const j = pile[--h], c = j % E.W;
+        const essai = (v) => { if (!vu[v] && E.etiq[v] === n) { vu[v] = 1; pile[h++] = v; } };
+        if (c > 0) essai(j - 1);
+        if (c < E.W - 1) essai(j + 1);
+        if (j >= E.W) essai(j - E.W);
+        if (j < E.etiq.length - E.W) essai(j + E.W);
+      }
+    }
+    return nb;
+  }
+
   // ------------------------------------------------------------ panneau
   function majTout(message, classe) {
     dessinerCalque(); dessiner(); majCarte();
@@ -324,6 +345,9 @@
     const sansZone = E.ecoles.filter((e) => !prises.has(e.uai));
     const valides = [...E.zones.values()].filter((z) => z.statut === "valide").length;
     $("resume").textContent = `${E.zones.size} zones, ${valides} validées · ${E.ecoles.length} écoles dans l'annuaire, ${sansZone.length} sans zone` + (sansZone.length ? ` (${sansZone.map((e) => e.nom).join(", ")})` : "");
+    const morceaux = compterMorceaux(), coupees = [...E.zones.keys()].filter((n) => morceaux.get(n) > 1).sort((a, b) => a - b);
+    $("morceaux").hidden = !coupees.length;
+    $("morceaux").textContent = coupees.length ? `En plusieurs morceaux : ${coupees.map((n) => `zone ${n} (${morceaux.get(n)})`).join(", ")}. Reliez-les au pinceau, ou donnez les morceaux isolés à la zone voisine.` : "";
     const el = $("etat"); el.className = classe || (E.trait.length ? "attente" : "");
     el.textContent = message || ({ choisir: "Cliquez une zone sur le plan ou la carte.", fusionner: "Cliquez la zone à fondre dans la zone choisie.",
       recouper: "Cliquez les points d'un trait qui traverse la zone choisie, puis double-clic ou Entrée.", pinceau: "Glissez sur le plan pour donner des pixels à la zone choisie." })[E.outil];
@@ -331,7 +355,8 @@
     [...E.zones.keys()].sort((a, b) => a - b).forEach((n) => {
       const z = E.zones.get(n), div = document.createElement("div");
       div.className = "zone" + (n === E.choisie ? " choisie" : ""); div.dataset.zone = n;
-      const marques = (z.a_verifier && z.statut !== "valide" ? '<span class="marque verifier">à vérifier</span>' : "") + (z.statut === "valide" ? '<span class="marque valide">validée</span>' : "");
+      const marques = (z.a_verifier && z.statut !== "valide" ? '<span class="marque verifier">à vérifier</span>' : "") + (z.statut === "valide" ? '<span class="marque valide">validée</span>' : "")
+        + (morceaux.get(n) > 1 ? `<span class="marque verifier coupee">${morceaux.get(n)} morceaux</span>` : "");
       div.innerHTML = `<div class="tete"><span class="pastille" style="background:${z.couleur}"></span><strong>Zone ${n}</strong>${marques}</div><ul class="ecoles"></ul>`;
       const ul = div.querySelector("ul");
       if (!z.uai.length) ul.innerHTML = '<li><em>sans école</em></li>';

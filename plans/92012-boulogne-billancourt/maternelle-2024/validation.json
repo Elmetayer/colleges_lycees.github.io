@@ -1,6 +1,6 @@
 {
  "format": 1,
- "date": "2026-12-09",
+ "date": "2026-12-25",
  "image_sha256": "0f80300991ace953f8200f150055d5e4fc4b01961ed7f9b2818566694d300a4c",
  "etiquettes": "zones.png",
  "pictogrammes": [
@@ -242,7 +242,7 @@
   {
    "zone": 14,
    "uai": [
-    "0922722J"
+    "0922784B"
    ],
    "statut": "propose",
    "a_verifier": false
@@ -250,7 +250,7 @@
   {
    "zone": 15,
    "uai": [
-    "0922784B"
+    "0922722J"
    ],
    "statut": "propose",
    "a_verifier": false

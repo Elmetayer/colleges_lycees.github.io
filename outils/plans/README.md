@@ -101,9 +101,8 @@ Méthode :
 
 1. on garde les pixels de la commune (contour de geo.api.gouv.fr, calé sur l'image) ;
 2. on repère les **pictogrammes des écoles** (petites taches sombres de teinte chaude)
-   et leurs **étiquettes** (encadrés clairs : on apprend leur teinte, leur taille et leur
-   position par rapport au pictogramme sur celles qui sont bien isolées, puis on retrouve
-   les autres au même endroit). Pictogrammes et étiquettes sont retirés des aplats, pour
+   et leurs **étiquettes** (encadrés clairs, tous de la même couleur : c'est la couleur
+   présente autour du plus grand nombre de pictogrammes). Pictogrammes et étiquettes sont retirés des aplats, pour
    ne faire ni fausse zone ni décrochement dans les limites ;
 3. on « nettoie » le plan : rues, traits, étiquettes et pictogrammes prennent la
    couleur de l'aplat le plus proche, puis un filtre médian efface le bruit de
@@ -123,7 +122,11 @@ Méthode :
      côtés ont des teintes nettement différentes ; sinon c'est un secteur commun, marqué
      `a_verifier` ;
    - limites plutôt droites : un filtre majoritaire efface les décrochements étroits ;
-7. les zones deviennent des polygones, simplifiés ensemble (les limites communes
+7. les limites, arrondies par ces filtres, sont **recalées sur celles du plan** : chaque
+   pixel d'aplat prend, parmi les zones à moins de 30 pixels, celle dont il a la couleur.
+   Les rues sont peintes comme leur zone : la limite suit donc la rue du côté où le plan
+   la met. Sous une étiquette, elle continue en ligne droite ;
+8. les zones deviennent des polygones, simplifiés ensemble (les limites communes
    restent communes), découpés au contour exact de la commune et convertis en lon/lat.
 
 Si des pictogrammes sont mal repérés, on peut les donner à la main dans `plan.json` :
@@ -135,8 +138,7 @@ réglages sont en tête de `zones.py` (`REGLAGES`) et recopiés dans `zones.geoj
 Chaque zone y porte la liste de ses pictogrammes (indices dans `pictogrammes.px`)
 et `a_verifier`.
 
-Limites connues : une étiquette placée autrement que les autres (sous son
-pictogramme, par exemple) n'est pas retirée ; deux secteurs voisins de même couleur
+Limites connues : sous une étiquette, le tracé est une supposition (ligne droite) ; deux secteurs voisins de même couleur
 ne sont séparés que s'ils ont chacun leur école et une différence de teinte. Un
 ajustement manuel du découpage viendra avec la validation (étape 3).
 
@@ -169,6 +171,8 @@ Puis, dépôt servi (`python -m http.server` à la racine), ouvrir
   - **Pinceau** : glisser sur le plan pour donner des pixels à la zone choisie (déplacer
     une limite, effacer un décrochement) ;
   - **Annuler** (ou Ctrl+Z) ;
+- un avertissement quand une zone est en plusieurs morceaux (coup de pinceau, fusion de
+  deux zones qui ne se touchent pas), dans la liste et sous le résumé ;
 - **Enregistrer** télécharge `zones-corrigees.png` et `validation.json`, à ranger dans
   le dossier du plan.
 
@@ -182,7 +186,7 @@ python outils/plans/secteurs.py plans/…
 revectorise les zones (comme `zones.py`) et écrit `secteurs.geojson` : un polygone par
 secteur, avec les UAI et noms de ses écoles et son statut. Il refuse une zone sans école,
 une école dans deux zones ou une image des zones qui ne correspond pas au plan ; il
-signale les écoles sans secteur et les zones non validées (`complet` vaut vrai quand
+signale les écoles sans secteur, les zones non validées et celles en plusieurs morceaux (`complet` vaut vrai quand
 tout est validé).
 
 ## Étape 4 : publier sur le site
