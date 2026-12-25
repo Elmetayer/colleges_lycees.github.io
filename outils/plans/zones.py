@@ -12,7 +12,10 @@ la commune sans trou ni chevauchement :
    champs de couleur unie ;
 4. les morceaux voisins de teinte presque égale sont fusionnés (aplat posé sur
    un parc), puis les trop petits (étiquettes) rejoignent un voisin ;
-5. chaque zone devient un polygone ; les limites communes sont simplifiées
+5. les limites sont recalées sur celles du plan : chaque pixel d'aplat (rues
+   comprises, elles sont peintes comme leur zone) prend la zone du voisinage dont
+   il a la couleur ; sous une étiquette, la limite continue tout droit ;
+6. chaque zone devient un polygone ; les limites communes sont simplifiées
    ensemble (pas de trou ni de recouvrement), découpées au contour exact de la
    commune, puis converties en lon/lat par le calage.
 
@@ -54,14 +57,16 @@ REGLAGES = {
     "germe_min": 0.0005,     # part de la commune qu'un cœur d'aplat doit couvrir pour faire germer une zone
     "fusion_voisins": 9.0,   # deux zones voisines de teinte plus proche que ça (ΔE, L* atténué) n'en font qu'une
     "surface_min": 0.008,    # part de la commune sous laquelle un morceau n'est pas une zone (étiquette…)
-    "simplification_px": 2.0,
+    "recalage_px": 30,          # une limite n'est recalée que jusqu'à cette distance du premier tracé
+    "recalage_mediane_px": 5,   # filtre sur les écarts de couleur au recalage (bruit de compression)
+    "simplification_px": 1.0,
     "picto_clarte_max": 50.0,   # pictogrammes des écoles : taches sombres (L* sous ce seuil)…
     "picto_chaud_min": 8.0,     # … de teinte chaude (a* et b* au-dessus de ce seuil)
     "picto_min_px": 15,         # surface minimale d'un pictogramme
     "picto_fusion_px": 15,      # deux taches plus proches que ça = un seul pictogramme
     "picto_rayon_px": 12,       # disque retiré des aplats autour d'un pictogramme
-    "etiquette_distance_px": 90,  # une étiquette touche un disque de ce rayon autour d'un pictogramme
-    "etiquette_teinte_de": 6.0,   # écart (ΔE, L* atténué) à la teinte apprise des étiquettes
+    "etiquette_distance_px": 90,  # une étiquette passe à moins de la moitié de cette distance d'un pictogramme
+    "etiquette_teinte_de": 2.5,   # écart (ΔE, L* atténué) à la couleur commune des étiquettes
     "redressement_px": 6,       # rayon du filtre majoritaire qui redresse les limites
 }
 
@@ -112,62 +117,48 @@ def detecter_pictogrammes(lab, commune, r=REGLAGES):
 
 
 def masque_etiquettes(lab, pictos, r=REGLAGES):
-    """Étiquettes des écoles : encadrés clairs, opaques, posés au même endroit par rapport à chaque
-    pictogramme. On les retire des aplats (avec les pictogrammes) pour qu'ils ne fassent ni fausse zone
-    ni décrochement dans les limites.
+    """Étiquettes des écoles : encadrés clairs, opaques, tous de la même couleur, posés près des pictogrammes.
+    On les retire des aplats (avec les pictogrammes) pour qu'ils ne fassent ni fausse zone ni décrochement
+    dans les limites.
 
-    1re passe : encadrés jaunâtres bien isolés (taille et remplissage d'un encadré) à côté d'un
-    pictogramme. On en apprend la teinte, la taille et la position par rapport au pictogramme.
-    2e passe : pour les autres pictogrammes (encadré collé à une zone de teinte proche, donc non isolé),
-    on retire, dans le rectangle appris, les pixels de la teinte des étiquettes et le texte. Dans une zone
-    de la même teinte, cela ne change rien : le remplissage redonne à ces pixels la couleur de la zone.
+    La couleur des étiquettes est la couleur claire présente autour du plus grand nombre de pictogrammes :
+    un aplat, lui, n'entoure que les écoles de son secteur. Chaque tache de cette couleur qui a la taille d'un
+    encadré et qui passe près d'un pictogramme est retirée avec tout son rectangle (texte compris).
     """
-    L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]
-    masque = np.zeros(L.shape, bool)
+    masque = np.zeros(lab.shape[:2], bool)
     if not pictos:
         return masque
-    yy, xx = np.mgrid[:L.shape[0], :L.shape[1]]
-    for col, lig in pictos:
-        masque |= np.hypot(yy - lig, xx - col) < r["picto_rayon_px"]   # pictogramme et son disque blanc
-    jaune = (L > 88) & (b > 6) & (b < 40) & (a > -12) & (a < 4)
-    jaune = ndimage.binary_fill_holes(ndimage.binary_closing(jaune, structure=np.ones((3, 3)), iterations=2))
-    cc, _ = ndimage.label(jaune)
-    trouvees = []                                  # (pictogramme, tranche, masque, décalage)
-    for i, sl in enumerate(ndimage.find_objects(cc), 1):
-        if sl is None:
-            continue
-        m = cc[sl] == i
-        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
-        if not (150 <= m.sum() <= 4000 and w <= 150 and h <= 60 and m.sum() / (w * h) >= 0.5):
-            continue
-        k = min(range(len(pictos)), key=lambda k: abs(pictos[k][0] - sl[1].start) + abs(pictos[k][1] - sl[0].stop))
-        dx, dy = sl[1].start - pictos[k][0], sl[0].stop - pictos[k][1]   # coin bas-gauche / pictogramme
-        if abs(dx) > r["etiquette_distance_px"] / 2 or abs(dy) > r["etiquette_distance_px"] / 2:
-            continue
-        trouvees.append((k, sl, m, dx, dy))
-    if len(trouvees) >= 2:
-        # Garder les encadrés posés de la même façon (position médiane à 15 px près) : écarte les faux.
-        mdx, mdy = np.median([t[3] for t in trouvees]), np.median([t[4] for t in trouvees])
-        trouvees = [t for t in trouvees if abs(t[3] - mdx) <= 15 and abs(t[4] - mdy) <= 15]
-    for k, sl, m, _, _ in trouvees:
-        masque[sl] |= ndimage.binary_dilation(m, iterations=2)
-    if len(trouvees) < 2:
-        return masque
-    poids = np.array([0.5, 1.0, 1.0])
-    teinte = np.median(np.concatenate([lab[sl][m] for _, sl, m, _, _ in trouvees]), axis=0)
-    mdx = int(np.median([t[3] for t in trouvees]))
-    mdy = int(np.median([t[4] for t in trouvees]))
-    lmax = max(sl[1].stop - sl[1].start for _, sl, _, _, _ in trouvees)
-    hmax = max(sl[0].stop - sl[0].start for _, sl, _, _, _ in trouvees)
-    proche = (np.linalg.norm((lab - teinte) * poids, axis=-1) < r["etiquette_teinte_de"]) | (L < 45)
-    deja = {t[0] for t in trouvees}
+    yy, xx = np.mgrid[:lab.shape[0], :lab.shape[1]]
+    pres = np.zeros(lab.shape[:2], bool)
+    cases = np.floor(lab / 3).astype(int)
+    vues, d_max = {}, r["etiquette_distance_px"] / 2
     for k, (col, lig) in enumerate(pictos):
-        if k in deja:
-            continue
-        x0, y1 = int(col) + mdx - 4, int(lig) + mdy + 4
-        x1, y0 = x0 + lmax + 8, y1 - hmax - 8
-        y0, x0 = max(y0, 0), max(x0, 0)
-        masque[y0:y1, x0:x1] |= proche[y0:y1, x0:x1]
+        d = np.hypot(yy - lig, xx - col)
+        masque |= d < r["picto_rayon_px"]          # pictogramme et son disque blanc
+        autour = (d < d_max) & (d >= r["picto_rayon_px"] + 2) & (lab[..., 0] > 80)
+        pres |= d < d_max
+        # Une case de couleur et ses voisines, pour ne pas dépendre du découpage en cases.
+        for case, n in zip(*np.unique(cases[autour], axis=0, return_counts=True)):
+            if n >= 25 and np.hypot(case[1] * 3, case[2] * 3) > 6:       # ni blanc ni gris
+                vues.setdefault(tuple(case), set()).add(k)
+    if not vues:
+        return masque
+    case = max(vues, key=lambda c: len(vues[c]))
+    if len(vues[case]) < max(2, len(pictos) / 2):
+        return masque                                # pas d'étiquettes de couleur commune sur ce plan
+    poids = np.array([0.5, 1.0, 1.0])
+    teinte = np.median(lab[pres & (cases == case).all(-1)], axis=0)
+    teintes = np.linalg.norm((lab - teinte) * poids, axis=-1) < r["etiquette_teinte_de"]
+    # Le texte est rebouché, puis on ne garde que les taches épaisses (pas la queue de l'encadré ni le bruit).
+    encadre = ndimage.binary_closing(teintes, np.ones((9, 9)))
+    encadre = ndimage.binary_opening(encadre, np.ones((9, 9)))
+    cc, _ = ndimage.label(encadre)
+    for i, sl in enumerate(ndimage.find_objects(cc), 1):
+        m = cc[sl] == i
+        h, w = m.shape
+        if 150 <= m.sum() and w <= 150 and h <= 60 and m.sum() / (w * h) >= 0.5 and (pres[sl] & m).any() \
+                and teintes[sl].mean() >= 0.1:        # un aplat de teinte voisine n'a que des pixels épars de cette couleur
+            masque[max(0, sl[0].start - 2):sl[0].stop + 2, max(0, sl[1].start - 2):sl[1].stop + 2] = True
     return masque
 
 
@@ -229,6 +220,9 @@ def segmenter(img, commune, r=REGLAGES, pictos=None):
         ecoles_de_zone.setdefault(zone_de(etiq, pictos, ecole_de, k), []).append(k)
     etiq = redresser(etiq, commune, r["redressement_px"])
     etiq = d_un_seul_tenant(etiq, commune, pictos, ecoles_de_zone)
+    # 7. Limites recalées sur celles du plan (les filtres ci-dessus les ont arrondies).
+    etiq = recaler_limites(etiq, lab * poids, aplat, commune, r)
+    etiq = d_un_seul_tenant(etiq, commune, pictos, ecoles_de_zone)
     zones = []
     finales = np.zeros_like(etiq)
     for i in [i for i in np.unique(etiq) if i]:
@@ -242,6 +236,43 @@ def segmenter(img, commune, r=REGLAGES, pictos=None):
     for z in zones:
         z["couleur"] = lab_vers_hex(z["lab"])
     return finales, zones, pictos
+
+
+def recaler_limites(etiq, couleur, aplat, commune, r=REGLAGES):
+    """Déplace les limites des zones là où le plan les dessine : en général le bord ou le milieu d'une rue.
+
+    Chaque pixel d'aplat choisit, parmi les zones à moins de `recalage_px`, celle dont la couleur est la plus proche
+    de la sienne. Les autres pixels (traits, étiquettes, pictogrammes) suivent l'aplat le plus proche, puis la
+    limite y est tendue : sous une étiquette, elle joint en ligne droite les deux points où elle disparaît."""
+    ids = [int(i) for i in np.unique(etiq) if i]
+    if len(ids) < 2:
+        return etiq
+    _, (li, co) = ndimage.distance_transform_edt(~aplat, return_indices=True)
+    pleine = couleur[li, co]
+    ecarts = np.full((len(ids),) + etiq.shape, np.inf, np.float32)
+    for n, i in enumerate(ids):
+        coeur = (etiq == i) & aplat
+        if not coeur.any():
+            coeur = etiq == i
+        teinte = np.median(couleur[coeur], axis=0)
+        proche = ndimage.distance_transform_edt(etiq != i) <= r["recalage_px"]
+        ecart = ndimage.median_filter(np.linalg.norm(pleine - teinte, axis=-1), r["recalage_mediane_px"])
+        ecarts[n][proche] = ecart[proche]
+    sortie = np.where(commune, np.array(ids)[ecarts.argmin(0)], 0)
+    sortie = remplir(np.where(aplat, sortie, 0), commune)
+    # Pixels cachés : un lissage répété (chaque pixel prend la zone la plus présente autour de lui) raccourcit la
+    # limite jusqu'à la ligne droite.
+    caches = commune & ndimage.binary_opening(~aplat, structure=np.ones((5, 5)))
+    for _ in range(40):
+        votes = np.stack([ndimage.gaussian_filter((sortie == i).astype(np.float32), 5, truncate=2.5) for i in ids])
+        nouveau = np.where(caches, np.array(ids)[votes.argmax(0)], sortie)
+        if (nouveau != sortie).sum() < 3:
+            break
+        sortie = nouveau
+    for i in ids:                                   # une zone ne disparaît pas au recalage
+        if not (sortie == i).any():
+            return etiq
+    return sortie
 
 
 def partage(relief, germes, commune):

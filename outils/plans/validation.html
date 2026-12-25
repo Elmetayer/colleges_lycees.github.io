@@ -39,6 +39,7 @@
     .zone select { width: 100%; margin-top: .25rem; font-size: 12px; }
     .zone label { font-size: 12px; display: flex; gap: .3rem; align-items: center; margin-top: .2rem; }
     .resume { font-size: 12px; color: var(--encre-douce); margin: .5rem 0; }
+    .resume.attention { color: var(--attente); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -61,6 +62,7 @@
     <aside>
       <p id="etat">Chargement…</p>
       <p class="resume" id="resume"></p>
+      <p class="resume attention" id="morceaux" role="status" hidden></p>
       <div id="zones"></div>
       <p class="resume">Outil libre de <a href="../../index.html">Ma carte scolaire</a> : vos corrections restent sur votre ordinateur. Pour les proposer, envoyez les fichiers enregistrés par le <a href="../../index.html#contact">formulaire de contact</a> ; les secteurs sont relus avant d'être publiés sur la carte (<a href="../../documentation-ecoles.html#ecoles-plans">méthode</a>).</p>
     </aside>

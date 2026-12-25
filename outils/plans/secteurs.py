@@ -8,7 +8,8 @@ un polygone par secteur, avec ses écoles (UAI et noms) et son statut.
 
 Contrôles (bloquants, sortie en erreur) : chaque zone a au moins une école, une
 école n'a qu'un secteur, l'image des zones correspond au plan calé. Les écoles
-de l'annuaire sans secteur et les zones non validées sont signalées ; le fichier
+de l'annuaire sans secteur, les zones non validées et les zones en plusieurs
+morceaux sont signalées ; le fichier
 est « complet » quand toutes les zones sont validées.
 
 Usage :
@@ -22,6 +23,7 @@ import json
 import sys
 from pathlib import Path
 
+from scipy import ndimage
 from shapely.geometry import mapping, shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -68,6 +70,10 @@ def construire(dossier, contour_fichier=None):
     non_valides = [n for n in presentes if par_zone.get(n, {}).get("statut") != "valide"]
     if non_valides:
         avertissements.append(f"zones non validées : {non_valides}")
+    morceaux = {n: ndimage.label(etiq == n)[1] for n in presentes}
+    coupees = {n: k for n, k in morceaux.items() if k > 1}
+    if coupees:
+        avertissements.append("zones en plusieurs morceaux : " + ", ".join(f"{n} ({k})" for n, k in coupees.items()))
     feats = []
     for z, g, s in sortie:
         v = par_zone.get(z["id"], {})
